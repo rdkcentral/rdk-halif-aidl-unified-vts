@@ -11,9 +11,6 @@
            path="vts_hal_test_components/avbuffer"
 	   revision="refs/tags/0.6.0" />
 
-  <project name="rdk-halif-aidl-test-drm"
-           path="vts_hal_test_components/drm" />
-
   <project name="rdk-halif-aidl-test-audiodecoder"
            path="vts_hal_test_components/audiodecoder"
            revision="refs/tags/0.8.0" />
@@ -41,6 +38,10 @@
    <project name="rdk-halif-aidl-test-audiomixer"
            path="vts_hal_test_components/audiomixer"
            revision="refs/tags/0.3.0" />
+
+   <project name="rdk-halif-aidl-test-drm"
+           path="vts_hal_test_components/drm"
+           revision="feature/gh1_drm_testcase_define" />
 
    <project name="rdk-halif-aidl-L4-Vendor"
            path="vts_hal_test_components/l4_tests"
