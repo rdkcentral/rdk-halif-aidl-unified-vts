@@ -51,12 +51,20 @@ sequenceDiagram
         Note over T: compare decrypted vs original plaintext, append to temp file /tmp/vts-av-playback-XXXXXX
     end
 
-    T->>B: buffers.cleanup()
+    T->>B: buffers.cleanup() (free DRM source/destination AVBuffers)
     T->>D: closeSession(session)
-    Note over T: decoder.input = temp decrypted file
+    Note over T: Decrypt phase is finished (once per stream, before the decoder starts).<br/>decoder.input = temp file holding the plaintext stream
 
-    P->>DEC: play the decrypted stream (decoder -> sink -> plane / mixer)
+    rect rgb(240,255,240)
+    Note over P,DEC: Playback phase - plaintext only, DRM buffers are no longer involved
+    P->>DEC: videoDecoderTest::startDecoding() / audio equivalent
+    loop for each frame (offset, size, PTS) of the temp file
+        DEC->>B: alloc frame in the decoder's own video/audio pool AVBuffer
+        DEC->>B: map and memcpy the plaintext frame into that pool buffer
+        DEC->>DEC: queue buffer to decoder -> sink -> plane / mixer
+    end
     DEC-->>P: result (decoded, errors, drops, FFR, EOS, underflows)
+    end
     P-->>T: validatePlayback(result) asserts decoded>0, errors=0, FFR, EOS, underflows=0
 
     Note over T: TearDown
@@ -78,4 +86,5 @@ sequenceDiagram
 - No license server: the test builds the JWK license with `makeJwkLicense(keyId, key)`.
 - Frames are encrypted in the test (OpenSSL) but decrypted only through `ICryptoPlugin::decrypt`, then compared with the original bytes.
 - The decrypted bytes go to a temp file that feeds the existing decoder -> sink -> plane/mixer path.
+- Encrypt/decrypt happens once per stream, before the decoder starts. The DRM source/destination AVBuffers are freed first; the decoder then copies each plaintext frame into its own pool AVBuffer. The decoder never receives encrypted data or the DRM buffers, so this is a decrypt-then-play check, not a protected-buffer decoder path.
 - `decryptedFramesMatchPlaintext_pos` runs the DRM/decrypt part alone with synthetic frames; `encryptCtrKnownVector_pos` checks the AES-CTR helper against a known vector.

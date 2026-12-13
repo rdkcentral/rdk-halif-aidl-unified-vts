@@ -157,12 +157,16 @@ export EGL_LIB_PATH=/path/to/egl_pkg
 # Enable Audio Mixer
 export ENABLE_AUDIO_MIXER_TEST=1
 
-# Enable DRM
+# Enable DRM test cases (defines the ENABLE_DRM_TEST macro that compiles in
+# VTS_Drm_init() and the DRM L1/L2/L3 tests)
 export ENABLE_DRM_TEST=1
 
 # Enable ClearKey AV playback L3 (requires all three flags above:
 # ENABLE_DRM_TEST, ENABLE_PLANE_CONTROL_TEST and ENABLE_AUDIO_MIXER_TEST)
 export ENABLE_AV_PLAYBACK_DRM_TEST=1
+# ... and also requires OpenSSL (see "ClearKey AV Playback L3 Tests")
+export OPENSSL_INCLUDE_DIR=/path/to/target/openssl/include
+export OPENSSL_CRYPTO_LIBRARY=/path/to/target/openssl/lib/libcrypto.a
 ```
 
 These `ENABLE_*` variables are **build-time** options. Export them before invoking `build.sh` so its `make` invocation receives them. Use EGL and GStreamer packages built for the selected target, not host x86 libraries when cross-compiling for ARM. Each package must provide `usr/include` and `usr/lib`.
@@ -251,7 +255,7 @@ export EGL_LIB_PATH=/path/to/arm/egl_pkg
 
 For Linux x86, use an x86 EGL package and `./build.sh Target=linux` with the same feature flags. If also enabling AV L4 tests, export `ENABLE_AV_L4_TEST=1` and a matching `GST_LIB_PATH`.
 
-The ClearKey reference crypto helper needs OpenSSL headers and libcrypto. When the DRM build uses its bundled OpenSSL archives, the Makefile selects their matching headers. Do not mix those archives with a different OpenSSL version. Only when the bundled selection is not used, a custom installation can be supplied with:
+The ClearKey reference crypto helper needs OpenSSL headers and libcrypto. When `ENABLE_AV_PLAYBACK_DRM_TEST=1`, both variables below are **required**; the build stops with an error before compilation if either is missing:
 
 ```bash
 export OPENSSL_INCLUDE_DIR=/path/to/target/openssl/include

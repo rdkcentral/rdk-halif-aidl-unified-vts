@@ -256,21 +256,14 @@ XLDFLAGS += $(DRM_CURL_LIBS)
 endif
 
 ifeq ($(ENABLE_AV_PLAYBACK_DRM_TEST),1)
-ifneq ($(DRM_OPENSSL_LIBS),)
-# Use the headers matching the OpenSSL archives already linked by the DRM tests.
-AV_PLAYBACK_OPENSSL_INCLUDE_DIR := $(ROOT_DIR)/ut-core/framework/ut-control/framework/$(TARGET)/openssl/openssl-OpenSSL_1_1_1w/include
-ifeq ($(wildcard $(AV_PLAYBACK_OPENSSL_INCLUDE_DIR)/openssl/evp.h),)
-$(error OpenSSL headers for the DRM test archives were not found: $(AV_PLAYBACK_OPENSSL_INCLUDE_DIR))
+ifeq ($(OPENSSL_INCLUDE_DIR),)
+$(error ENABLE_AV_PLAYBACK_DRM_TEST=1 requires OPENSSL_INCLUDE_DIR=/path/to/target/openssl/include)
 endif
-INC_DIRS += $(AV_PLAYBACK_OPENSSL_INCLUDE_DIR)
-else ifneq ($(OPENSSL_CRYPTO_LIBRARY),)
-ifneq ($(OPENSSL_INCLUDE_DIR),)
+ifeq ($(OPENSSL_CRYPTO_LIBRARY),)
+$(error ENABLE_AV_PLAYBACK_DRM_TEST=1 requires OPENSSL_CRYPTO_LIBRARY=/path/to/target/openssl/lib/libcrypto.a)
+endif
 INC_DIRS += $(OPENSSL_INCLUDE_DIR)
-endif
 XLDFLAGS += $(OPENSSL_CRYPTO_LIBRARY)
-else
-XLDFLAGS += -lcrypto
-endif
 endif
 
 # Graphics libraries

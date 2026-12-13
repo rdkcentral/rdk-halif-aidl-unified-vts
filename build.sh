@@ -192,6 +192,21 @@ validate_egl_lib_path()
 }
 
 ###############################################################################
+# Function to validate OPENSSL_INCLUDE_DIR and OPENSSL_CRYPTO_LIBRARY
+###############################################################################
+validate_openssl_paths()
+{
+    if [ -z "${OPENSSL_INCLUDE_DIR}" ] || [ ! -d "${OPENSSL_INCLUDE_DIR}" ]; then
+        echo "OPENSSL_INCLUDE_DIR: path does not exists, set OPENSSL_INCLUDE_DIR=/path/to/target/openssl/include (required by ENABLE_AV_PLAYBACK_DRM_TEST=1)"
+        exit 1
+    fi
+    if [ -z "${OPENSSL_CRYPTO_LIBRARY}" ] || [ ! -f "${OPENSSL_CRYPTO_LIBRARY}" ]; then
+        echo "OPENSSL_CRYPTO_LIBRARY: file does not exists, set OPENSSL_CRYPTO_LIBRARY=/path/to/target/openssl/lib/libcrypto.a (required by ENABLE_AV_PLAYBACK_DRM_TEST=1)"
+        exit 1
+    fi
+}
+
+###############################################################################
 # Function to clone  unified VTS repo's
 ###############################################################################
 unified_manifest()
@@ -973,6 +988,8 @@ clean_test()
     rm -rf ${AV_L4_TEST_DIR}/*.o
     rm -rf ${COMMON_DIR}/helper_functions/*.o
     rm -rf ${COMMON_DIR}/vts_player/*.o
+    rm -rf ${COMMON_DIR}/av_playback/*.o
+    rm -rf ${RDK_HAL_TEST_DIR}/drm/clearkey_reference/core/*.o
 
     find "$TOP_BUILD_DIR" -type f -name "*.o" -delete
 
@@ -1030,6 +1047,10 @@ fi
 if [ "${ENABLE_PLANE_CONTROL_TEST}" = "1" ]; then
 echo -e "${BOLD}${GREEN}EGL_LIB_PATH           : ${RESET}${YELLOW}$EGL_LIB_PATH${RESET}"
 fi
+if [ "${ENABLE_AV_PLAYBACK_DRM_TEST}" = "1" ]; then
+echo -e "${BOLD}${GREEN}OPENSSL_INCLUDE_DIR    : ${RESET}${YELLOW}$OPENSSL_INCLUDE_DIR${RESET}"
+echo -e "${BOLD}${GREEN}OPENSSL_CRYPTO_LIBRARY : ${RESET}${YELLOW}$OPENSSL_CRYPTO_LIBRARY${RESET}"
+fi
 echo -e "${BOLD}${GREEN}TARGET                 : ${RESET}${YELLOW}$TARGET${RESET}"
 
 ###############################################################################
@@ -1051,6 +1072,9 @@ elif [[ "$1" == [Tt]arget=* ]]; then
     fi
     if [ "${ENABLE_PLANE_CONTROL_TEST}" = "1" ]; then
         validate_egl_lib_path
+    fi
+    if [ "${ENABLE_AV_PLAYBACK_DRM_TEST}" = "1" ]; then
+        validate_openssl_paths
     fi
     unified_manifest || {
         echo -e "${BOLD}${RED}Failed to sync unified manifest. Exiting.${RESET}"
