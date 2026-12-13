@@ -13,7 +13,7 @@
 
   <project name="rdk-halif-aidl-test-audiodecoder"
            path="vts_hal_test_components/audiodecoder"
-           revision="refs/tags/0.8.0" />
+           revision="feature/gh153_audio_decoder_update_for_drm_playback" />
 
   <project name="rdk-halif-aidl-test-videodecoder"
            path="vts_hal_test_components/videodecoder"
@@ -21,7 +21,7 @@
 
   <project name="rdk-halif-aidl-test-audiosink"
            path="vts_hal_test_components/audiosink"
-           revision="refs/tags/0.8.0" />
+           revision="feature/gh128_audio_sink_update_for_drm_playback" />
 
   <project name="rdk-halif-aidl-test-videosink"
            path="vts_hal_test_components/videosink"
@@ -33,11 +33,11 @@
 
    <project name="rdk-halif-aidl-test-planecontrol"
            path="vts_hal_test_components/planecontrol"
-	   revision="refs/tags/0.6.0" />
+	   revision="feature/gh81_planecontrol_update_for_drm_playback" />
 
    <project name="rdk-halif-aidl-test-audiomixer"
            path="vts_hal_test_components/audiomixer"
-           revision="refs/tags/0.3.0" />
+           revision="feature/gh18_audio_mixer_update_for_drm_playback" />
 
    <project name="rdk-halif-aidl-test-drm"
            path="vts_hal_test_components/drm"

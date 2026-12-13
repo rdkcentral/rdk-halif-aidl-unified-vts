@@ -71,6 +71,26 @@ sequenceDiagram
     T->>B: getHeapMetrics() and assert equal to heapBefore (no leak)
 ```
 
+## Flow diagram (overview)
+
+```mermaid
+flowchart LR
+    A[Stream file from YAML] --> B[Split into frames via frameDetails]
+    B --> C[Encrypt frame: AES-CTR in test]
+    C --> D[Source AVBuffer]
+    D --> E[ICryptoPlugin::decrypt]
+    E --> F[Destination AVBuffer]
+    F --> G{Equals original?}
+    G -- no --> X[Fail, playback refused]
+    G -- yes --> H[Append to temp file]
+    H -->|all frames done| I[Free DRM buffers, close session]
+    I --> J[Decoder reads temp file into its own pool AVBuffer]
+    J --> K[Decoder -> Sink -> Plane / Mixer]
+    K --> L[validatePlayback + heap leak check]
+```
+
+Known limitation: the decoder consumes plaintext from a temp file and does not receive the DRM output buffer directly.
+
 ## AIDL interfaces used
 
 | Interface | Calls | Purpose |
