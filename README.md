@@ -10,6 +10,7 @@ This document outlines the steps to build and run the Unified Vendor Testing Sui
   - [Build Linux Binder](#build-linux-binder)
   - [Build Unified VTS](#build-unified-vts)
   - [Run Tests Manually](#run-tests-manually)
+  - [ClearKey AV Playback L3 Tests](#clearkey-av-playback-l3-tests)
   - [Setting Python environment for L1, L2, L3 and L4 automation test cases](#setting-python-environment-for-l1-l2-l3-and-l4-automation-test-cases)
   - [Running L1, L2, L3 and L4 Automation test cases](#running-l1-l2-l3-and-l4-automation-test-cases)
   - [Test Components List](#components-list)
@@ -117,7 +118,7 @@ Make sure you copy all the DUT HFPs to profiles folder
 
 #### For Linux (x86) target
 
-No environment variables are required. `build.sh` uses the host gcc automatically.
+For the base build, no toolchain environment variables are required; `build.sh` uses the host gcc automatically. Optional suites require the feature flags and target-specific library packages described below.
 
 #### For ARM target
 
@@ -135,12 +136,12 @@ source /opt/toolchains/rdk-glibc-x86_64-arm-toolchain/environment-setup-armv7vet
 #### Optional variables
 
 ```bash
-# Override UT Core version (default: 5.1.0)
-export UT_CORE_VERSION=5.1.0
+# Override UT Core version (default: 5.2.0)
+export UT_CORE_VERSION=5.2.0
 
 # Optional. RDK HALIF AIDL version to build against (default: main). Set this
 # only if you need a released version instead of the latest main branch.
-export RDK_HALIF_AIDL_VERSION=0.22.0
+export RDK_HALIF_AIDL_VERSION=0.23.0
 
 # Override UT log level (default: WARNING)
 export UT_LOG_LEVEL=3
@@ -155,7 +156,18 @@ export EGL_LIB_PATH=/path/to/egl_pkg
 
 # Enable Audio Mixer
 export ENABLE_AUDIO_MIXER_TEST=1
+
+# Enable DRM
+export ENABLE_DRM_TEST=1
+
+# Enable ClearKey AV playback L3 (requires all three flags above:
+# ENABLE_DRM_TEST, ENABLE_PLANE_CONTROL_TEST and ENABLE_AUDIO_MIXER_TEST)
+export ENABLE_AV_PLAYBACK_DRM_TEST=1
 ```
+
+These `ENABLE_*` variables are **build-time** options. Export them before invoking `build.sh` so its `make` invocation receives them. Use EGL and GStreamer packages built for the selected target, not host x86 libraries when cross-compiling for ARM. Each package must provide `usr/include` and `usr/lib`.
+
+`EGL_LIB_PATH` is required when plane control is enabled. `GST_LIB_PATH` is required when `ENABLE_AV_L4_TEST=1`; the ClearKey AV playback suite does not require the L4 flag.
 
 By default, UT logs are set to WARNING level. For more details on log level filtering, refer to [UT-Core Log Level Documentation](https://github.com/rdkcentral/ut-control/blob/2.1.0/README.md#log-level-filtering)
 
@@ -212,13 +224,51 @@ cd bin
 
 - Run the Test:
 
-Execute the run.sh script as root by using the platform specific profile.
+Execute the run.sh script by using the `platform specific profile`.
 
 ```bash
-sudo ./run.sh -p profiles/hfp-vdevice.yaml
+./run.sh -p profiles/hfp-unified_example.yaml
 ```
 
 **Note:** For running the AV Module L3, L4 test cases manually make sure the test streams are copied into `bin/assets/streams/input` folder on target device.
+
+## ClearKey AV Playback L3 Tests
+
+### Build requirements
+
+The playback suite reuses the DRM, plane-control and audio-mixer test implementations. Ensure the component checkouts include the reusable playback entry points and decoder/sink result accessors; an older component checkout without these changes will not compile.
+
+For ARM, first source the toolchain shown above, then build with:
+
+```bash
+export ENABLE_DRM_TEST=1
+export ENABLE_PLANE_CONTROL_TEST=1
+export ENABLE_AUDIO_MIXER_TEST=1
+export ENABLE_AV_PLAYBACK_DRM_TEST=1
+export EGL_LIB_PATH=/path/to/arm/egl_pkg
+./build.sh Target=arm
+```
+
+For Linux x86, use an x86 EGL package and `./build.sh Target=linux` with the same feature flags. If also enabling AV L4 tests, export `ENABLE_AV_L4_TEST=1` and a matching `GST_LIB_PATH`.
+
+The ClearKey reference crypto helper needs OpenSSL headers and libcrypto. When the DRM build uses its bundled OpenSSL archives, the Makefile selects their matching headers. Do not mix those archives with a different OpenSSL version. Only when the bundled selection is not used, a custom installation can be supplied with:
+
+```bash
+export OPENSSL_INCLUDE_DIR=/path/to/target/openssl/include
+export OPENSSL_CRYPTO_LIBRARY=/path/to/target/openssl/lib/libcrypto.a
+```
+
+### Configuration and target execution
+
+The source configuration is [vts_l3_av_playback_test_config.yaml](common/av_playback/av_playback_test_configuration/vts_l3_av_playback_test_config.yaml). The packaging step copies its folder into `build/bin/av_playback_test_configuration`, alongside the existing component config folders.
+
+- Set stream **names**, not file paths, in the playback YAML. Video names must match the selected plane-control scenario; audio names must match the mixer input and audio-decoder scenario. Existing parsers resolve the media files and frame metadata.
+- Copy the selected clear elementary streams into the extracted package's `bin/assets/streams/input` directory. Frame sizes in the existing stream configuration must cover the complete file; error-frame fixtures are not supported.
+- The decrypt/compare and video/audio playback tests share the YAML's public test KID, key and IV. Each hex field must contain exactly 32 hexadecimal digits. Never use production keys.
+- The target needs a registered ClearKey DRM factory and the AVBuffer, decoder, sink, plane-control, audio-mixer and AV clock services required by the selected path. Use a matching DUT HFP containing DRM capabilities.
+- Only ClearKey AES-CTR with non-secure decoding is supported. Video and audio run as separate tests.
+
+The current playback handoff writes decrypted frames to a temporary elementary-stream file for the existing decoder pipeline; it does not submit the DRM destination AVBuffer directly to the decoder. The default HDMI audio scenario may require the existing mixer's operator connection confirmation.
 
 ## Setting Python environment for L1, L2, L3 and L4 automation test cases
 

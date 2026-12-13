@@ -921,6 +921,9 @@ install_test()
             fi
         fi
     done
+    if [ -d "${COMMON_DIR}/av_playback/av_playback_test_configuration" ]; then
+        cp -rf "${COMMON_DIR}/av_playback/av_playback_test_configuration" "${INSTALL_PATH}/"
+    fi
     if [ -d "${L4_TEST_DIR}/av_test_configurations" ]; then
         cp -rf ${L4_TEST_DIR}/av_test_configurations ${INSTALL_PATH}/
     fi

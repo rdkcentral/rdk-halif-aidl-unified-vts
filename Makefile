@@ -49,6 +49,7 @@ COMPOSITEINPUT_TEST_DIR := $(VTS_TEST_DIR)/compositeinput
 COMMON_DIR := $(ROOT_DIR)/common
 VTS_PLAYER := $(COMMON_DIR)/vts_player
 HELPER_FUNCTIONS_DIR := $(COMMON_DIR)/helper_functions
+AV_PLAYBACK_DIR := $(COMMON_DIR)/av_playback
 BIN_DIR := $(ROOT_DIR)/build/bin
 LIB_DIR := $(ROOT_DIR)/build/$(TARGET)/lib
 BUILD_DIR := $(ROOT_DIR)/build/$(TARGET)/obj
@@ -169,6 +170,14 @@ ifeq ($(ENABLE_AUDIO_MIXER_TEST),1)
 CXXFLAGS += -DENABLE_AUDIO_MIXER_TEST
 endif
 
+# Needs the DRM, plane control and audio mixer suites it reuses.
+ifeq ($(ENABLE_AV_PLAYBACK_DRM_TEST),1)
+ifneq ($(ENABLE_DRM_TEST)$(ENABLE_PLANE_CONTROL_TEST)$(ENABLE_AUDIO_MIXER_TEST),111)
+$(error ENABLE_AV_PLAYBACK_DRM_TEST requires ENABLE_DRM_TEST=1 ENABLE_PLANE_CONTROL_TEST=1 ENABLE_AUDIO_MIXER_TEST=1)
+endif
+CXXFLAGS += -DENABLE_AV_PLAYBACK_DRM_TEST
+endif
+
 SRC_DIRS := $(AUDIO_DECODER_TEST_DIR)/src
 SRC_DIRS += $(AUDIO_SINK_TEST_DIR)/src
 SRC_DIRS += $(AV_BUFFER_TEST_DIR)/src
@@ -198,6 +207,10 @@ SRC_DIRS += $(MOTIONSENSOR_TEST_DIR)/src
 ifeq ($(ENABLE_AV_L4_TEST),1)
 SRC_DIRS += $(AV_L4_TESTS_DIR)
 SRC_DIRS += $(VTS_PLAYER)
+endif
+ifeq ($(ENABLE_AV_PLAYBACK_DRM_TEST),1)
+SRC_DIRS += $(AV_PLAYBACK_DIR)
+SRC_DIRS += $(DRM_TEST_DIR)/clearkey_reference/core
 endif
 SRC_DIRS += $(HELPER_FUNCTIONS_DIR)
 SRC_DIRS += $(ROOT_DIR)/test
@@ -242,6 +255,23 @@ endif
 XLDFLAGS += $(DRM_CURL_LIBS)
 endif
 
+ifeq ($(ENABLE_AV_PLAYBACK_DRM_TEST),1)
+ifneq ($(DRM_OPENSSL_LIBS),)
+# Use the headers matching the OpenSSL archives already linked by the DRM tests.
+AV_PLAYBACK_OPENSSL_INCLUDE_DIR := $(ROOT_DIR)/ut-core/framework/ut-control/framework/$(TARGET)/openssl/openssl-OpenSSL_1_1_1w/include
+ifeq ($(wildcard $(AV_PLAYBACK_OPENSSL_INCLUDE_DIR)/openssl/evp.h),)
+$(error OpenSSL headers for the DRM test archives were not found: $(AV_PLAYBACK_OPENSSL_INCLUDE_DIR))
+endif
+INC_DIRS += $(AV_PLAYBACK_OPENSSL_INCLUDE_DIR)
+else ifneq ($(OPENSSL_CRYPTO_LIBRARY),)
+ifneq ($(OPENSSL_INCLUDE_DIR),)
+INC_DIRS += $(OPENSSL_INCLUDE_DIR)
+endif
+XLDFLAGS += $(OPENSSL_CRYPTO_LIBRARY)
+else
+XLDFLAGS += -lcrypto
+endif
+endif
 
 # Graphics libraries
 INC_DIRS += $(ROOT_DIR)/build/usr/include/EGL/
