@@ -35,7 +35,7 @@ RDK_HALIF_TEST_BASE_URL="https://github.com/rdkcentral/rdk-halif-aidl-test-"
 OUT_TAR_FILE=vts_unified.tar.gz
 
 declare -a HALIF_TEST_COMPONENTS=(
-  avbuffer audiodecoder audiosink videodecoder videosink avclock planecontrol
+  avbuffer drm audiodecoder audiosink videodecoder videosink avclock planecontrol
   hdmicec hdmiinput hdmioutput deepsleep compositeinput deviceinfo bootreason firmwareupdate indicator
   sensor-thermal sensor-motion audiomixer
 )
@@ -192,16 +192,38 @@ validate_egl_lib_path()
 }
 
 ###############################################################################
+# Function to validate OPENSSL_INCLUDE_DIR and OPENSSL_CRYPTO_LIBRARY
+###############################################################################
+validate_openssl_paths()
+{
+    if [ -z "${OPENSSL_INCLUDE_DIR}" ] || [ ! -d "${OPENSSL_INCLUDE_DIR}" ]; then
+        echo "OPENSSL_INCLUDE_DIR: path does not exists, set OPENSSL_INCLUDE_DIR=/path/to/target/openssl/include (required by ENABLE_AV_PLAYBACK_DRM_TEST=1)"
+        exit 1
+    fi
+    if [ -z "${OPENSSL_CRYPTO_LIBRARY}" ] || [ ! -f "${OPENSSL_CRYPTO_LIBRARY}" ]; then
+        echo "OPENSSL_CRYPTO_LIBRARY: file does not exists, set OPENSSL_CRYPTO_LIBRARY=/path/to/target/openssl/lib/libcrypto.a (required by ENABLE_AV_PLAYBACK_DRM_TEST=1)"
+        exit 1
+    fi
+}
+
+###############################################################################
 # Function to clone  unified VTS repo's
 ###############################################################################
 unified_manifest()
 (
     set -euo pipefail
 
-    # .repo/manifests is the same marker used below to confirm a sync actually completed
-    # (see the check after `repo sync`); a non-empty RDK_HAL_TEST_DIR alone doesn't prove
-    # that - a partially failed sync or a manually created directory would look identical.
-    if [ "${FORCE_REPO_SYNC:-0}" != "1" ] && [ -d .repo/manifests ] && [ -d "${RDK_HAL_TEST_DIR}" ] && [ -n "$(ls -A ${RDK_HAL_TEST_DIR} 2>/dev/null)" ]; then
+    # Check every expected checkout so adding a component to the manifest cannot be
+    # hidden by an existing, otherwise non-empty component directory.
+    local components_ready=1
+    for component in "${HALIF_TEST_COMPONENTS[@]}"; do
+        local component_dir="${RDK_HAL_TEST_DIR}/${component}"
+        if [ ! -d "${component_dir}" ] || [ -z "$(ls -A "${component_dir}" 2>/dev/null)" ]; then
+            components_ready=0
+            break
+        fi
+    done
+    if [ "${FORCE_REPO_SYNC:-0}" != "1" ] && [ -d .repo/manifests ] && [ "${components_ready}" = "1" ]; then
         echo "Manifest already synced, skipping repo sync"
         echo "  (set FORCE_REPO_SYNC=1 to re-sync, e.g. after switching branches or editing the manifest)"
         exit 0
@@ -914,6 +936,9 @@ install_test()
             fi
         fi
     done
+    if [ -d "${COMMON_DIR}/av_playback/av_playback_test_configuration" ]; then
+        cp -rf "${COMMON_DIR}/av_playback/av_playback_test_configuration" "${INSTALL_PATH}/"
+    fi
     if [ -d "${L4_TEST_DIR}/av_test_configurations" ]; then
         cp -rf ${L4_TEST_DIR}/av_test_configurations ${INSTALL_PATH}/
     fi
@@ -963,6 +988,8 @@ clean_test()
     rm -rf ${AV_L4_TEST_DIR}/*.o
     rm -rf ${COMMON_DIR}/helper_functions/*.o
     rm -rf ${COMMON_DIR}/vts_player/*.o
+    rm -rf ${COMMON_DIR}/av_playback/*.o
+    rm -rf ${RDK_HAL_TEST_DIR}/drm/clearkey_reference/core/*.o
 
     find "$TOP_BUILD_DIR" -type f -name "*.o" -delete
 
@@ -1020,6 +1047,10 @@ fi
 if [ "${ENABLE_PLANE_CONTROL_TEST}" = "1" ]; then
 echo -e "${BOLD}${GREEN}EGL_LIB_PATH           : ${RESET}${YELLOW}$EGL_LIB_PATH${RESET}"
 fi
+if [ "${ENABLE_AV_PLAYBACK_DRM_TEST}" = "1" ]; then
+echo -e "${BOLD}${GREEN}OPENSSL_INCLUDE_DIR    : ${RESET}${YELLOW}$OPENSSL_INCLUDE_DIR${RESET}"
+echo -e "${BOLD}${GREEN}OPENSSL_CRYPTO_LIBRARY : ${RESET}${YELLOW}$OPENSSL_CRYPTO_LIBRARY${RESET}"
+fi
 echo -e "${BOLD}${GREEN}TARGET                 : ${RESET}${YELLOW}$TARGET${RESET}"
 
 ###############################################################################
@@ -1041,6 +1072,9 @@ elif [[ "$1" == [Tt]arget=* ]]; then
     fi
     if [ "${ENABLE_PLANE_CONTROL_TEST}" = "1" ]; then
         validate_egl_lib_path
+    fi
+    if [ "${ENABLE_AV_PLAYBACK_DRM_TEST}" = "1" ]; then
+        validate_openssl_paths
     fi
     unified_manifest || {
         echo -e "${BOLD}${RED}Failed to sync unified manifest. Exiting.${RESET}"
