@@ -687,4 +687,35 @@ VTS:
           - OutputPort_StateTransitions_MultipleInstances
           - Dap_SetAndGetAllCapabilities
           - AudioCapture_Lifecycle
+      34:
+        name: "VTS_L1_PANEL"
+        tests:
+          - getCapabilities_pos
+          - getCapabilities_neg
+          - registerAndUnregisterListener_pos
+          - registerAndUnregisterListener_neg
+          - openStartGetStateStopClose_pos
+          - openStartGetStateStopClose_neg
+          - enabledState_pos
+          - enabledState_neg
+          - pictureModes_pos
+          - pictureModes_neg
+          - pqParametersAndCapabilities_pos
+          - pqParametersAndCapabilities_neg
+          - refreshRateAndFrameRateMatching_pos
+          - refreshRateAndFrameRateMatching_neg
+          - videoSourceAndVideoProperties_pos
+          - videoSourceAndVideoProperties_neg
+          - calibrationMode_pos
+          - calibrationMode_neg
+      35:
+        name: "VTS_L2_PANEL"
+        tests:
+          - lifecycleStateTransitions
+          - enabledState
+          - pictureModeConfiguration
+          - pqCapabilitiesAndValues
+          - refreshRateAndFrameRateMatching
+          - videoSourceOverride
+          - calibrationMode
 
