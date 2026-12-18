@@ -1,0 +1,810 @@
+#** *****************************************************************************
+# *
+# * If not stated otherwise in this file or this component's LICENSE file the
+# * following copyright and licenses apply:
+# *
+# * Copyright 2025 RDK Management
+# *
+# * Licensed under the Apache License, Version 2.0 (the "License");
+# * you may not use this file except in compliance with the License.
+# * You may obtain a copy of the License at
+# *
+# *
+# * http://www.apache.org/licenses/LICENSE-2.0
+# *
+# * Unless required by applicable law or agreed to in writing, software
+# * distributed under the License is distributed on an "AS IS" BASIS,
+# * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# * See the License for the specific language governing permissions and
+# * limitations under the License.
+# *
+#** ******************************************************************************
+
+# Audio Mixer L3 Test Configuration
+# Refer to AudioMixer_L3_Low-level_TestSpecification.md for key parameter descriptions.
+# -1 in timing controls means "disabled".
+# 0 / empty string in port-level keys (delay_ms, ms12_profile) means "skip that step".
+
+#include_0: stream_configuration/vts_audio_aac_streams.yaml
+#include_1: stream_configuration/vts_audio_ac3_streams.yaml
+
+audiomixer:
+  L3:
+    Defaults: &single_source_base
+      Controls: &default_controls
+        mixer_mode: NORMAL
+        mute: false
+        fader_level: 50
+        # SET_DAP output_index is the zero-based OutputPorts configuration index.
+        # The test resolves it to the matching port's HAL ID after opening it.
+        # Actions run in list order when they share the same at_ms value.
+        # at_ms is milliseconds from successful IAudioMixerController.start().
+        timed_controls: []
+        tunnel_mode: false
+      InputPorts: &audio_sink_input
+        - &audio_sink_port
+          source_type: AUDIO_SINK
+          source_index: 0
+          input_index: 0
+          content_type: STREAM
+          input_volume: 100
+          # Name of the stream (from the decoder group of this test, e.g. Decode) played
+          # on this AUDIO_SINK input. Empty plays every stream of the group.
+          stream: tones_48k_2_256_1min_aac
+      OutputPorts: &default_output
+        - &hdmi_output_port
+          port: HDMI #SPDIF, OPTICAL, SPEAKERS, ARC, EARC, COMPOSITE
+          volume: 100
+          delay_ms: 0
+          mute: false
+          capture_enabled: true
+          capture_file_path: "capture_output.wav"
+          output_format: AUTO
+          ms12_profile: ""
+    # Bases for DAP tests: they use the Decode_DAP stream group, so no single stream is selected.
+    Defaults_DAP: &dap_source_base
+      <<: *single_source_base
+      InputPorts:
+        - <<: *audio_sink_port
+          stream: ""
+    Defaults_DAP_Speakers: &dap_sink_speakers_base
+      <<: *dap_source_base
+      OutputPorts:
+        - <<: *hdmi_output_port
+          port: SPEAKERS
+# Source(stb) specific test cases for the Audio Mixer L3
+    Mix_I_sink_O_HDMI:
+      <<: *single_source_base
+
+#TODO: Enable multi-source test cases after interface for APPLICATION_AUDIO is clarified
+    #Mix_I_sink_AppAudio_O_HDMI_C:
+    #  <<: *single_source_base
+    #  InputPorts:
+    #   - *audio_sink_port
+    #   - source_type: APPLICATION_AUDIO
+    #     source_index: 0
+    #     input_index: 1
+    #     content_type: STREAM
+    #     input_volume: 100
+    #     test_duration: 60
+    # Single-source lifecycle and control cases from the L3 specification.
+    Mix_I_sink_O_HDMI_discontinuity:
+      <<: *single_source_base
+      Controls:
+        <<: *default_controls
+        timed_controls:
+          - at_ms: 10000
+            action: SIGNAL_DISCONTINUITY
+    Mix_I_sink_O_HDMI_EOS:
+      <<: *single_source_base
+      Controls:
+        <<: *default_controls
+        timed_controls:
+          - at_ms: 10000
+            action: SIGNAL_EOS
+    Mix_I_sink_O_HDMI_Flush:
+      <<: *single_source_base
+      Controls:
+        <<: *default_controls
+        timed_controls:
+          - at_ms: 10000
+            action: FLUSH
+    Mix_I_sink_O_HDMI_FlushReset:
+      <<: *single_source_base
+      Controls:
+        <<: *default_controls
+        timed_controls:
+          - at_ms: 10000
+            action: FLUSH_RESET
+    Mix_I_sink_O_HDMI_StopStart:
+      <<: *single_source_base
+      Controls:
+        <<: *default_controls
+        timed_controls:
+          - at_ms: 10000
+            action: STOP_START
+    Mix_I_sink_O_HDMI_VolumeControl:
+      <<: *single_source_base
+      Controls:
+        <<: *default_controls
+        timed_controls:
+          - at_ms: 10000
+            action: SET_INPUT_VOLUME
+            input_index: 0
+            volume: 50
+          - at_ms: 20000
+            action: SET_INPUT_VOLUME
+            input_index: 0
+            volume: 100
+    Mix_I_sink_O_HDMI_VolumeRamp:
+      <<: *single_source_base
+      Controls:
+        <<: *default_controls
+        timed_controls:
+          - at_ms: 30000
+            action: SET_INPUT_VOLUME_RAMP
+            input_index: 0
+            volume: 60
+            ramp_duration_ms: 1000
+    Mix_I_sink_O_HDMI_Fader:
+      <<: *single_source_base
+      Controls:
+        <<: *default_controls
+        fader_level: 0
+        timed_controls:
+          - at_ms: 10000
+            action: SET_FADER_LEVEL
+            fader_level: 0
+          - at_ms: 20000
+            action: SET_FADER_LEVEL
+            fader_level: 100
+    #TODO: Idendtify the test streams for different DAP setfunctions
+    Mix_I_sink_O_HDMI_DAP_SurroundDecode:
+      <<: *dap_source_base
+      Controls:
+        <<: *default_controls
+        timed_controls:
+          - at_ms: 5000
+            action: SET_DAP
+            output_index: 0
+            set_function: setSurroundDecoderEnable
+            enabled: true
+          - at_ms: 50000
+            action: SET_DAP
+            output_index: 0
+            set_function: setSurroundDecoderEnable
+            enabled: false
+    Mix_I_sink_O_HDMI_DAP_BassEnhancer:
+      <<: *dap_source_base
+      Controls:
+        <<: *default_controls
+        timed_controls:
+          - at_ms: 5000
+            action: SET_DAP
+            output_index: 0
+            set_function: setBassEnhancer
+            value: 50
+          - at_ms: 20000
+            action: SET_DAP
+            output_index: 0
+            set_function: setBassEnhancer
+            value: 50
+          - at_ms: 40000
+            action: SET_DAP
+            output_index: 0
+            set_function: setBassEnhancer
+            value: 100
+    Mix_I_sink_O_HDMI_DAP_VolumeLeveller:
+      <<: *dap_source_base
+      Controls:
+        <<: *default_controls
+        timed_controls:
+          - at_ms: 5000
+            action: SET_DAP
+            output_index: 0
+            set_function: setVolumeLeveller
+            mode: MANUAL
+            level: 5
+          - at_ms: 20000
+            action: SET_DAP
+            output_index: 0
+            set_function: setVolumeLeveller
+            mode: MANUAL
+            level: 10
+          - at_ms: 40000
+            action: SET_DAP
+            output_index: 0
+            set_function: setVolumeLeveller
+            mode: AUTO
+            level: 0
+    Mix_I_sink_O_HDMI_DAP_SurroundVirtualizer:
+      <<: *dap_source_base
+      Controls:
+        <<: *default_controls
+        timed_controls:
+          - at_ms: 5000
+            action: SET_DAP
+            output_index: 0
+            set_function: setSurroundVirtualizer
+            mode: MANUAL
+            boost: 48
+          - at_ms: 20000
+            action: SET_DAP
+            output_index: 0
+            set_function: setSurroundVirtualizer
+            mode: MANUAL
+            boost: 96
+          - at_ms: 40000
+            action: SET_DAP
+            output_index: 0
+            set_function: setSurroundVirtualizer
+            mode: AUTO
+            boost: 0
+    Mix_I_sink_O_HDMI_DAP_MediaIntelligentSteering:
+      <<: *dap_source_base
+      Controls:
+        <<: *default_controls
+        timed_controls:
+          - at_ms: 5000
+            action: SET_DAP
+            output_index: 0
+            set_function: setMediaIntelligentSteering
+            enabled: true
+          - at_ms: 50000
+            action: SET_DAP
+            output_index: 0
+            set_function: setMediaIntelligentSteering
+            enabled: false
+    Mix_I_sink_O_HDMI_DAP_PostGain:
+      <<: *dap_source_base
+      Controls:
+        <<: *default_controls
+        timed_controls:
+          - at_ms: 5000
+            action: SET_DAP
+            output_index: 0
+            set_function: setPostGain
+            gain: -500.0
+          - at_ms: 20000
+            action: SET_DAP
+            output_index: 0
+            set_function: setPostGain
+            gain: 50.0
+          - at_ms: 30000
+            action: SET_DAP
+            output_index: 0
+            set_function: setPostGain
+            gain: 200.0
+    Mix_I_sink_O_HDMI_DAP_DialogueEnhancer:
+      <<: *dap_source_base
+      Controls:
+        <<: *default_controls
+        timed_controls:
+          - at_ms: 5000
+            action: SET_DAP
+            output_index: 0
+            set_function: setDialogueEnhancer
+            value: 6
+          - at_ms: 30000
+            action: SET_DAP
+            output_index: 0
+            set_function: setDialogueEnhancer
+            value: 12
+    Mix_I_sink_O_HDMI_DAP_IntelligentEqualizerMode:
+      <<: *dap_source_base
+      Controls:
+        <<: *default_controls
+        timed_controls:
+          - at_ms: 0
+            action: SET_DAP
+            output_index: 0
+            set_function: setIntelligentEqualizerMode
+            mode: OPEN
+          - at_ms: 10000
+            action: SET_DAP
+            output_index: 0
+            set_function: setIntelligentEqualizerMode
+            mode: RICH
+          - at_ms: 20000
+            action: SET_DAP
+            output_index: 0
+            set_function: setIntelligentEqualizerMode
+            mode: FOCUSED
+          - at_ms: 30000
+            action: SET_DAP
+            output_index: 0
+            set_function: setIntelligentEqualizerMode
+            mode: BALANCED
+    Mix_I_sink_O_HDMI_DAP_GraphicEqualizerMode:
+      <<: *dap_source_base
+      Controls:
+        <<: *default_controls
+        timed_controls:
+          - at_ms: 0
+            action: SET_DAP
+            output_index: 0
+            set_function: setGraphicEqualizerMode
+            mode: OPEN
+          - at_ms: 20000
+            action: SET_DAP
+            output_index: 0
+            set_function: setGraphicEqualizerMode
+            mode: RICH
+          - at_ms: 30000
+            action: SET_DAP
+            output_index: 0
+            set_function: setGraphicEqualizerMode
+            mode: FOCUSED
+    Mix_I_sink_O_HDMI_DAP_DynamicRangeControlMode:
+      <<: *dap_source_base
+      Controls:
+        <<: *default_controls
+        timed_controls:
+          - at_ms: 10000
+            action: SET_DAP
+            output_index: 0
+            set_function: setDynamicRangeControlMode
+            mode: LINE
+    Mix_I_sink_O_HDMI_DAP_AtmosLock:
+      <<: *dap_source_base
+      Controls:
+        <<: *default_controls
+        timed_controls:
+          - at_ms: 10000
+            action: SET_DAP
+            output_index: 0
+            set_function: setAtmosLock
+            enabled: true
+    Mix_I_sink_O_HDMI_DAP_DownmixMode:
+      <<: *dap_source_base
+      Controls:
+        <<: *default_controls
+        timed_controls:
+          - at_ms: 10000
+            action: SET_DAP
+            output_index: 0
+            set_function: setDownmixMode
+            mode: LT_RT
+    Mix_I_sink_O_HDMI_DAP_VolumeModelerEnabled:
+      <<: *dap_source_base
+      Controls:
+        <<: *default_controls
+        timed_controls:
+          - at_ms: 0
+            action: SET_DAP
+            output_index: 0
+            set_function: setVolumeModelerEnabled
+            enabled: true
+    Mix_I_sink_O_HDMI_DAP_CenterSpreadingEnabled:
+      <<: *dap_source_base
+      Controls:
+        <<: *default_controls
+        timed_controls:
+          - at_ms: 0
+            action: SET_DAP
+            output_index: 0
+            set_function: setCenterSpreadingEnabled
+            enabled: true
+    Mix_I_sink_O_HDMI_DAP_ActiveDownmixEnabled:
+      <<: *dap_source_base
+      Controls:
+        <<: *default_controls
+        timed_controls:
+          - at_ms: 0
+            action: SET_DAP
+            output_index: 0
+            set_function: setActiveDownmixEnabled
+            enabled: true
+    # Multi-input case: the test checks the mixer input capabilities and the supported
+    # input sources, and proceeds only with inputs the mixer can accept together.
+    Mix_I_sink_sink_O_HDMI_MultiInput:
+      <<: *single_source_base
+      InputPorts:
+        - *audio_sink_port
+        - <<: *audio_sink_port
+          source_index: 1
+          input_index: 1
+          stream: tones_48k_2_256_1min_ac3
+
+# Sink (TV) specific test cases for the Audio Mixer L3.
+# TV outputs are covered by SPEAKERS, ARC, EARC, and SPDIF; DAP is exercised on SPEAKERS.
+    Mix_I_hdmi_O_SPEAKERS: &single_hdmi_input_base
+      <<: *single_source_base
+      InputPorts:
+        - &hdmi_tv_input
+          source_type: HDMI_INPUT
+          source_index: 0
+          input_index: 0
+          content_type: STREAM
+          input_volume: 100
+          test_duration: 60
+      OutputPorts:
+        - <<: *hdmi_output_port
+          port: SPEAKERS
+    # source_index -1 runs the test once per connected HDMI input port.
+    Mix_I_hdmi_O_SPEAKERS_AllPorts:
+      <<: *single_hdmi_input_base
+      InputPorts:
+        - <<: *hdmi_tv_input
+          source_index: -1
+    # Multi-input case: the test checks the mixer input capabilities and the supported
+    # input sources, and proceeds only with inputs the mixer can accept together.
+    Mix_I_sink_hdmi_O_SPEAKERS_MultiInput:
+      <<: *single_hdmi_input_base
+      InputPorts:
+        - *audio_sink_port
+        - <<: *hdmi_tv_input
+          input_index: 1
+    # Audio sink is the primary input for TV feature tests; HDMI input is covered by the
+    # Mix_I_hdmi_O_SPEAKERS, _AllPorts and _MultiInput cases.
+    Mix_I_sink_O_SPEAKERS: &single_sink_speakers_base
+      <<: *single_source_base
+      OutputPorts:
+        - <<: *hdmi_output_port
+          port: SPEAKERS
+    Mix_I_sink_O_SPEAKERS_discontinuity:
+      <<: *single_sink_speakers_base
+      Controls:
+        <<: *default_controls
+        timed_controls:
+          - at_ms: 10000
+            action: SIGNAL_DISCONTINUITY
+    Mix_I_sink_O_SPEAKERS_EOS:
+      <<: *single_sink_speakers_base
+      Controls:
+        <<: *default_controls
+        timed_controls:
+          - at_ms: 10000
+            action: SIGNAL_EOS
+    Mix_I_sink_O_SPEAKERS_Flush:
+      <<: *single_sink_speakers_base
+      Controls:
+        <<: *default_controls
+        timed_controls:
+          - at_ms: 10000
+            action: FLUSH
+    Mix_I_sink_O_SPEAKERS_FlushReset:
+      <<: *single_sink_speakers_base
+      Controls:
+        <<: *default_controls
+        timed_controls:
+          - at_ms: 10000
+            action: FLUSH_RESET
+    Mix_I_sink_O_SPEAKERS_StopStart:
+      <<: *single_sink_speakers_base
+      Controls:
+        <<: *default_controls
+        timed_controls:
+          - at_ms: 10000
+            action: STOP_START
+    Mix_I_sink_O_SPEAKERS_VolumeControl:
+      <<: *single_sink_speakers_base
+      Controls:
+        <<: *default_controls
+        timed_controls:
+          - at_ms: 10000
+            action: SET_INPUT_VOLUME
+            input_index: 0
+            volume: 50
+          - at_ms: 20000
+            action: SET_INPUT_VOLUME
+            input_index: 0
+            volume: 100
+    Mix_I_sink_O_SPEAKERS_VolumeRamp:
+      <<: *single_sink_speakers_base
+      Controls:
+        <<: *default_controls
+        timed_controls:
+          - at_ms: 30000
+            action: SET_INPUT_VOLUME_RAMP
+            input_index: 0
+            volume: 60
+            ramp_duration_ms: 1000
+    Mix_I_sink_O_SPEAKERS_Fader:
+      <<: *single_sink_speakers_base
+      Controls:
+        <<: *default_controls
+        fader_level: 0
+        timed_controls:
+          - at_ms: 10000
+            action: SET_FADER_LEVEL
+            fader_level: 0
+          - at_ms: 20000
+            action: SET_FADER_LEVEL
+            fader_level: 100
+    Mix_I_sink_O_SPEAKERS_DAP_SurroundDecode:
+      <<: *dap_sink_speakers_base
+      Controls:
+        <<: *default_controls
+        timed_controls:
+          - at_ms: 5000
+            action: SET_DAP
+            output_index: 0
+            set_function: setSurroundDecoderEnable
+            enabled: true
+          - at_ms: 50000
+            action: SET_DAP
+            output_index: 0
+            set_function: setSurroundDecoderEnable
+            enabled: false
+    Mix_I_sink_O_SPEAKERS_DAP_BassEnhancer:
+      <<: *dap_sink_speakers_base
+      Controls:
+        <<: *default_controls
+        timed_controls:
+          - at_ms: 5000
+            action: SET_DAP
+            output_index: 0
+            set_function: setBassEnhancer
+            value: 50
+          - at_ms: 20000
+            action: SET_DAP
+            output_index: 0
+            set_function: setBassEnhancer
+            value: 50
+          - at_ms: 40000
+            action: SET_DAP
+            output_index: 0
+            set_function: setBassEnhancer
+            value: 100
+    Mix_I_sink_O_SPEAKERS_DAP_VolumeLeveller:
+      <<: *dap_sink_speakers_base
+      Controls:
+        <<: *default_controls
+        timed_controls:
+          - at_ms: 5000
+            action: SET_DAP
+            output_index: 0
+            set_function: setVolumeLeveller
+            mode: MANUAL
+            level: 5
+          - at_ms: 20000
+            action: SET_DAP
+            output_index: 0
+            set_function: setVolumeLeveller
+            mode: MANUAL
+            level: 10
+          - at_ms: 40000
+            action: SET_DAP
+            output_index: 0
+            set_function: setVolumeLeveller
+            mode: AUTO
+            level: 0
+    Mix_I_sink_O_SPEAKERS_DAP_SurroundVirtualizer:
+      <<: *dap_sink_speakers_base
+      Controls:
+        <<: *default_controls
+        timed_controls:
+          - at_ms: 5000
+            action: SET_DAP
+            output_index: 0
+            set_function: setSurroundVirtualizer
+            mode: MANUAL
+            boost: 48
+          - at_ms: 20000
+            action: SET_DAP
+            output_index: 0
+            set_function: setSurroundVirtualizer
+            mode: MANUAL
+            boost: 96
+          - at_ms: 40000
+            action: SET_DAP
+            output_index: 0
+            set_function: setSurroundVirtualizer
+            mode: AUTO
+            boost: 0
+    Mix_I_sink_O_SPEAKERS_DAP_MediaIntelligentSteering:
+      <<: *dap_sink_speakers_base
+      Controls:
+        <<: *default_controls
+        timed_controls:
+          - at_ms: 5000
+            action: SET_DAP
+            output_index: 0
+            set_function: setMediaIntelligentSteering
+            enabled: true
+          - at_ms: 50000
+            action: SET_DAP
+            output_index: 0
+            set_function: setMediaIntelligentSteering
+            enabled: false
+    Mix_I_sink_O_SPEAKERS_DAP_PostGain:
+      <<: *dap_sink_speakers_base
+      Controls:
+        <<: *default_controls
+        timed_controls:
+          - at_ms: 5000
+            action: SET_DAP
+            output_index: 0
+            set_function: setPostGain
+            gain: -500.0
+          - at_ms: 20000
+            action: SET_DAP
+            output_index: 0
+            set_function: setPostGain
+            gain: 50.0
+          - at_ms: 30000
+            action: SET_DAP
+            output_index: 0
+            set_function: setPostGain
+            gain: 200.0
+    Mix_I_sink_O_SPEAKERS_DAP_DialogueEnhancer:
+      <<: *dap_sink_speakers_base
+      Controls:
+        <<: *default_controls
+        timed_controls:
+          - at_ms: 5000
+            action: SET_DAP
+            output_index: 0
+            set_function: setDialogueEnhancer
+            value: 6
+          - at_ms: 30000
+            action: SET_DAP
+            output_index: 0
+            set_function: setDialogueEnhancer
+            value: 12
+    Mix_I_sink_O_SPEAKERS_DAP_IntelligentEqualizerMode:
+      <<: *dap_sink_speakers_base
+      Controls:
+        <<: *default_controls
+        timed_controls:
+          - at_ms: 0
+            action: SET_DAP
+            output_index: 0
+            set_function: setIntelligentEqualizerMode
+            mode: OPEN
+          - at_ms: 10000
+            action: SET_DAP
+            output_index: 0
+            set_function: setIntelligentEqualizerMode
+            mode: RICH
+          - at_ms: 20000
+            action: SET_DAP
+            output_index: 0
+            set_function: setIntelligentEqualizerMode
+            mode: FOCUSED
+          - at_ms: 30000
+            action: SET_DAP
+            output_index: 0
+            set_function: setIntelligentEqualizerMode
+            mode: BALANCED
+    Mix_I_sink_O_SPEAKERS_DAP_GraphicEqualizerMode:
+      <<: *dap_sink_speakers_base
+      Controls:
+        <<: *default_controls
+        timed_controls:
+          - at_ms: 0
+            action: SET_DAP
+            output_index: 0
+            set_function: setGraphicEqualizerMode
+            mode: OPEN
+          - at_ms: 20000
+            action: SET_DAP
+            output_index: 0
+            set_function: setGraphicEqualizerMode
+            mode: RICH
+          - at_ms: 30000
+            action: SET_DAP
+            output_index: 0
+            set_function: setGraphicEqualizerMode
+            mode: FOCUSED
+    Mix_I_sink_O_SPEAKERS_DAP_DynamicRangeControlMode:
+      <<: *dap_sink_speakers_base
+      Controls:
+        <<: *default_controls
+        timed_controls:
+          - at_ms: 10000
+            action: SET_DAP
+            output_index: 0
+            set_function: setDynamicRangeControlMode
+            mode: LINE
+    Mix_I_sink_O_SPEAKERS_DAP_AtmosLock:
+      <<: *dap_sink_speakers_base
+      Controls:
+        <<: *default_controls
+        timed_controls:
+          - at_ms: 10000
+            action: SET_DAP
+            output_index: 0
+            set_function: setAtmosLock
+            enabled: true
+    Mix_I_sink_O_SPEAKERS_DAP_DownmixMode:
+      <<: *dap_sink_speakers_base
+      Controls:
+        <<: *default_controls
+        timed_controls:
+          - at_ms: 10000
+            action: SET_DAP
+            output_index: 0
+            set_function: setDownmixMode
+            mode: LT_RT
+    Mix_I_sink_O_SPEAKERS_DAP_VolumeModelerEnabled:
+      <<: *dap_sink_speakers_base
+      Controls:
+        <<: *default_controls
+        timed_controls:
+          - at_ms: 0
+            action: SET_DAP
+            output_index: 0
+            set_function: setVolumeModelerEnabled
+            enabled: true
+    Mix_I_sink_O_SPEAKERS_DAP_CenterSpreadingEnabled:
+      <<: *dap_sink_speakers_base
+      Controls:
+        <<: *default_controls
+        timed_controls:
+          - at_ms: 0
+            action: SET_DAP
+            output_index: 0
+            set_function: setCenterSpreadingEnabled
+            enabled: true
+    Mix_I_sink_O_SPEAKERS_DAP_ActiveDownmixEnabled:
+      <<: *dap_sink_speakers_base
+      Controls:
+        <<: *default_controls
+        timed_controls:
+          - at_ms: 0
+            action: SET_DAP
+            output_index: 0
+            set_function: setActiveDownmixEnabled
+            enabled: true
+    Mix_I_composite_O_ARC:
+      <<: *single_source_base
+      InputPorts:
+        - &composite_tv_input
+          source_type: COMPOSITE_INPUT
+          source_index: 0
+          input_index: 0
+          content_type: STREAM
+          input_volume: 100
+          test_duration: 60
+      OutputPorts:
+        - <<: *hdmi_output_port
+          port: ARC
+    Mix_I_sink_O_EARC:
+      <<: *single_source_base
+      OutputPorts:
+        - <<: *hdmi_output_port
+          port: EARC
+    Mix_I_sink_O_SPDIF:
+      <<: *single_source_base
+      OutputPorts:
+        - <<: *hdmi_output_port
+          port: SPDIF
+    # Basic TV input/output routing cases: HDMI and composite inputs to each TV output port.
+    Mix_I_hdmi_O_ARC:
+      <<: *single_hdmi_input_base
+      OutputPorts:
+        - <<: *hdmi_output_port
+          port: ARC
+    Mix_I_hdmi_O_EARC:
+      <<: *single_hdmi_input_base
+      OutputPorts:
+        - <<: *hdmi_output_port
+          port: EARC
+    Mix_I_hdmi_O_SPDIF:
+      <<: *single_hdmi_input_base
+      OutputPorts:
+        - <<: *hdmi_output_port
+          port: SPDIF
+    Mix_I_composite_O_SPEAKERS:
+      <<: *single_source_base
+      InputPorts:
+        - *composite_tv_input
+      OutputPorts:
+        - <<: *hdmi_output_port
+          port: SPEAKERS
+    Mix_I_composite_O_EARC:
+      <<: *single_source_base
+      InputPorts:
+        - *composite_tv_input
+      OutputPorts:
+        - <<: *hdmi_output_port
+          port: EARC
+    Mix_I_composite_O_SPDIF:
+      <<: *single_source_base
+      InputPorts:
+        - *composite_tv_input
+      OutputPorts:
+        - <<: *hdmi_output_port
+          port: SPDIF

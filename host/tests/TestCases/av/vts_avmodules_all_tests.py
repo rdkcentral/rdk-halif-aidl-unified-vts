@@ -25,11 +25,11 @@ import sys
 import argparse
 
 dir_path = os.path.dirname(os.path.realpath(__file__))
-sys.path.append(os.path.join(dir_path, "../"))
+sys.path.append(os.path.join(dir_path, "../../"))
 
-from vts_l1l2_test import L1L2TestClass
-from vts_avmodules_l3_test import L3TestClass
-from vts_avmodules_l4_test import L4TestClass
+from host.tests.TestCases.L1_L2.vts_l1l2_test import L1L2TestClass
+from host.tests.TestCases.av.vts_avmodules_l3_test import L3TestClass
+from host.tests.TestCases.av.vts_avmodules_l4_test import L4TestClass
 from raft.framework.core.logModule import logModule
 
 

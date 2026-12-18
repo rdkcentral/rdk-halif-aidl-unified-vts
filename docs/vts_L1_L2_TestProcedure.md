@@ -128,7 +128,7 @@ deviceConfig:
 
 #### L1 L2 Test Setup Configuration File
 
-Example Test Setup configuration File: [vts_L1_L2_test_setup.yaml](../host/tests/TestCases/vts_l1l2_test_setup.yaml)
+Example Test Setup configuration File: [vts_L1_L2_test_setup.yaml](../host/tests/TestCases/av/vts_l1l2_test_setup.yaml)
 
 The `yaml` file contain the list of L1 L2 test_suites and test_cases to execute.
 
@@ -142,7 +142,7 @@ VTS:
   num_of_instances: 1
   test:
     artifacts:
-      - "../../../build/vts_unified.tar.gz"
+      - "../../../../build/vts_unified.tar.gz"
     execute: "./run.sh"
     type: UT-C # C (UT-C Cunit) / C++ (UT-G (g++ ut-core gtest backend))
     suites:
@@ -203,5 +203,5 @@ The `vts_l1l2_test.py` script executes the activated L1 and L2 tests as specifie
 **Run Command:**
 
 ```bash
-python3 host/tests/TestCases/vts_l1l2_test.py --config </PATH>/host/tests/configs/vts_rack_config.yml --deviceConfig </PATH>/host/tests/configs/vts_deviceConfig.yml
+python3 host/tests/TestCases/av/vts_l1l2_test.py --config </PATH>/host/tests/configs/vts_rack_config.yml --deviceConfig </PATH>/host/tests/configs/vts_deviceConfig.yml
 ```

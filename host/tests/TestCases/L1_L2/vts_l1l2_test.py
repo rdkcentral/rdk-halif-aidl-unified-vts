@@ -24,27 +24,26 @@ import os
 import sys
 
 dir_path = os.path.dirname(os.path.realpath(__file__))
-sys.path.append(os.path.join(dir_path, "../"))
+sys.path.append(os.path.join(dir_path, "../../"))
 
-from vts_helper import VTSTestHelperClass
+from host.tests.TestCases.av.vts_helper import VTSTestHelperClass
 from raft.framework.core.logModule import logModule
 
 
-class L3TestClass(VTSTestHelperClass):
-    """Runs all L3 AVModule test suites (with streams) in a single entrypoint."""
+class L1L2TestClass(VTSTestHelperClass):
+    """Runs all L1 and L2 VTS test suites in a single entrypoint."""
 
     def __init__(self, log: logModule = None):
         super().__init__(
             module_name="VTS",
-            test_name="L3_AVModule",
-            qc_id="L3_001",
-            setup_file_name="vts_l3_test_setup.yaml",
-            test_config_file_name="vts_l3_test_setup.yaml",
+            test_name="L1L2Test",
+            qc_id="L1L2_001",
+            setup_file_name="vts_l1l2_test_setup.yaml",
             log=log,
         )
 
     def testFunction(self) -> bool:
-        """Main executor filtering only L3 suites from setup and running them."""
+        """Main executor filtering only L1/L2 suites from setup and running them."""
         if not self.test_prepare_function():
             self.log.error("Test preparation failed")
             return False
@@ -60,8 +59,8 @@ class L3TestClass(VTSTestHelperClass):
 
         for suite_key, suite in test_suites.items():
             suite_name = suite.get("name", "")
-            # Filter only L3 suites
-            if not suite_name.startswith("VTS_L3_"):
+            # Filter only L1/L2 suites
+            if not (suite_name.startswith("VTS_L1_") or suite_name.startswith("VTS_L2_")):
                 continue
 
             test_cases = suite.get("tests")
@@ -70,27 +69,19 @@ class L3TestClass(VTSTestHelperClass):
                 self.log.info(f"No test_cases in setup for {suite_name}; defaulting to ALL from catalog")
                 test_cases = ["all"]
 
-            # Download streams for this suite using helper (reads list directly)
-            streams = suite.get("streams", [])
-            if not self.download_streams_from_list(streams):
-                final_result = False
-
             if len(test_cases) == 1 and test_cases[0] == "all":
                 self.log.stepStart(f"Test Suite: {suite_name} Run all Test cases")
-                result = self.run_all(suite_name, use_all_wait_time=True)
+                result = self.run_all(suite_name, use_all_wait_time=False)
                 final_result = final_result and bool(result)
                 self.log.stepResult(result, f"Test Suite: {suite_name} Run all Test cases")
             else:
                 for tc in test_cases:
                     self.log.testStart(suite_name, tc)
                     self.log.stepStart(f"Test Suite: {suite_name} Test Case: {tc}")
-                    result = self.runTest(suite_name, tc, use_all_wait_time=True)
+                    result = self.runTest(suite_name, tc, use_all_wait_time=False)
                     final_result = final_result and bool(result)
                     self.log.stepResult(result, f"Test Suite: {suite_name} Test Case: {tc}")
                     self.log.testResult(f'{suite_name} Finished')
-
-            # Clean downloaded assets for this suite
-            self.test_clean_all_assets()
 
         # Stop UT menu
         for i, ut_menu in enumerate(self.ut_menu):
@@ -103,6 +94,6 @@ class L3TestClass(VTSTestHelperClass):
 
 if __name__ == "__main__":
     summaryLogName = os.path.splitext(os.path.basename(__file__))[0] + "_summary"
-    summaryLog = logModule("L3Test", level=logModule.INFO)
-    test = L3TestClass(summaryLog)
+    summaryLog = logModule("L1L2Test", level=logModule.INFO)
+    test = L1L2TestClass(summaryLog)
     test.run(False)

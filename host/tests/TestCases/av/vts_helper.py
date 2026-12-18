@@ -27,7 +27,7 @@ import re
 from pathlib import Path
 
 dir_path = os.path.dirname(os.path.realpath(__file__))
-sys.path.append(os.path.join(dir_path, "../"))
+sys.path.append(os.path.join(dir_path, "../../"))
 
 from raft.framework.plugins.ut_raft.configRead import ConfigRead
 from raft.framework.plugins.ut_raft import utHelperClass
@@ -35,7 +35,7 @@ from raft.framework.core.logModule import logModule
 from raft.framework.plugins.ut_raft.utSuiteNavigator import UTSuiteNavigatorClass
 from raft.framework.plugins.ut_raft.utBaseUtils import utBaseUtils
 from raft.framework.plugins.ut_raft.utUserResponse import utUserResponse
-
+from rdk_raft.controller import Controller
 
 class VTSTestHelperClass(utHelperClass):
     """
@@ -57,7 +57,7 @@ class VTSTestHelperClass(utHelperClass):
 
     def __init__(self, module_name: str, test_name: str, qc_id: str,
                  test_suites: list = None, l4_yaml_path: str = None,
-                 setup_file_name: str = None, test_config_file_name: str = None,
+                 setup_file_name: str = None,
                  log: logModule = None):
         """
         Initializes the helper class.
@@ -83,12 +83,8 @@ class VTSTestHelperClass(utHelperClass):
 
         # Load configurations (allow override for L1/L2/L3 runners)
         # Default to module-specific setup file if not provided
-        setup_file = setup_file_name
-        test_cfg_file = test_config_file_name
-        self.test_setup_path = os.path.join(dir_path, setup_file)
-        self.test_config_local_path = os.path.join(dir_path, test_cfg_file)
+        self.test_setup_path = setup_file_name
         self.test_setup = ConfigRead(self.test_setup_path, self.module_name)
-        self.test_config = ConfigRead(self.test_config_local_path, self.module_name)
 
         # Device settings
         device_test_setup = self.cpe.get("test")
@@ -114,6 +110,16 @@ class VTSTestHelperClass(utHelperClass):
         self.run_path = os.path.join(self.target_workspace, self.bin_path).replace("\\", "/")
         self.download_path = os.path.join(self.run_path, self.download_path)
 
+        # Initialize controllers for external devices
+        self.hdmiOutputController = None
+        self.hdmiInputController = None
+        self.compositeInController = None
+        if self.dut.rawConfig.get("dut").get("compositeController"):
+            self.compositeInController = Controller.composite_input(self.log, self.dut.rawConfig.get("dut").get("compositeController"))
+        if self.dut.rawConfig.get("dut").get("hdmiController"):
+            self.hdmiInputController = Controller.hdmi_input(self.log, self.dut.rawConfig.get("dut").get("hdmiController"))
+            self.hdmiOutputController = Controller.hdmi_output(self.log, self.dut.rawConfig.get("dut").get("hdmiController"))
+
         # Profile and test menu setup
         profile = device_test_setup.get("profile")
         directory, filename = os.path.split(profile)
@@ -131,10 +137,10 @@ class VTSTestHelperClass(utHelperClass):
 
             profile_file_path = os.path.join(self.profile_path, os.path.basename(final_profile)).replace("\\", "/")
             # Append profile path to execution command
-            self.test_config.test.execute = self.test_config.test.execute + f" -p {profile_file_path}"
+            self.test_setup.test.execute = self.test_setup.test.execute + f" -p {profile_file_path}"
 
             hal_session = self.hal_sessions[i]
-            ut_menu = UTSuiteNavigatorClass(self.test_config, None, hal_session)
+            ut_menu = UTSuiteNavigatorClass(self.test_setup, None, hal_session)
             self.ut_menu.append(ut_menu)
 
         self.utilities = utBaseUtils()
@@ -426,7 +432,7 @@ class VTSTestHelperClass(utHelperClass):
             bool: True if all binaries are copied successfully, False otherwise.
         """
         try:
-            artifacts = self.test_config.test.artifacts
+            artifacts = self.test_setup.test.artifacts
             if not artifacts:
                 self.log.warning("No artifacts specified in the configuration file.")
                 return True
@@ -449,8 +455,6 @@ class VTSTestHelperClass(utHelperClass):
                 self.utilities.untar(self.hal_sessions[0], os.path.basename(artifact_path), self.target_workspace)
                 self.log.info(f"Extracted {artifact_path} in {self.target_workspace}")
 
-            # Ensure run.sh is executable
-                self.utilities.change_directory(self.hal_sessions[0], self.run_path)
             return True
         except Exception as e:
             self.log.error(f"Failed to copy binaries: {str(e)}")
@@ -526,7 +530,7 @@ class VTSTestHelperClass(utHelperClass):
             self.log.error(f"Failed to clean up streams: {str(e)}")
             return False
 
-    def runTest(self, test_suite: str, test_case: str, use_all_wait_time: bool = False):
+    def runTest(self, test_suite: str, test_case: str, use_all_wait_time: bool = False, prompt_with_answers: list = None):
         """
         Runs a specific test case for the given test suite.
 
@@ -534,6 +538,8 @@ class VTSTestHelperClass(utHelperClass):
             test_suite (str): Name of the test suite.
             test_case (str): Specific test case to run.
             use_all_wait_time (bool): Use all_wait_time instead of wait_time for L2/L3/L4 tests.
+            prompt_with_answers (list, optional): Prompt/answer pairs for the UT menu. Overrides the
+                built-in prompt configuration when provided.
 
         Returns:
             True if the test passes, False if it fails, or the string "SKIPPED"
@@ -545,8 +551,8 @@ class VTSTestHelperClass(utHelperClass):
         wait_time = self.all_wait_time if use_all_wait_time else self.wait_time
 
         # Load prompt config only for VTS_L3_PlaneControl test case (once, outside loop)
-        prompt = None
-        if test_suite == "VTS_L3_PlaneControl":
+        prompt = prompt_with_answers
+        if prompt is None and test_suite == "VTS_L3_PlaneControl":
             self.test_promptPath = os.path.join(dir_path, "vts_avmodule_prompt.yaml")
             self.testPrompt = ConfigRead(self.test_promptPath, self.module_name)
             fields = getattr(self.testPrompt, "fields", {})

@@ -29,7 +29,7 @@ import re
 dir_path = os.path.dirname(os.path.realpath(__file__))
 sys.path.append(os.path.join(dir_path, "../"))
 
-from vts_helper import VTSTestHelperClass
+from host.tests.TestCases.av.vts_helper import VTSTestHelperClass
 from raft.framework.core.logModule import logModule
 from raft.framework.plugins.ut_raft import utHelperClass
 from raft.framework.plugins.ut_raft.utPlayer import utPlayer
@@ -37,7 +37,7 @@ from raft.framework.plugins.ut_raft.utBaseUtils import utBaseUtils
 from raft.framework.plugins.ut_raft.utSuiteNavigator import UTSuiteNavigatorClass
 from raft.framework.plugins.ut_raft.configRead import ConfigRead
 
-
+setup_file_full_path = test_setup_path = os.path.join(dir_path, "vts_l4_test_setup.yaml")
 class L4TestClass(VTSTestHelperClass):
     """Test class for running L4 AV module tests (playback + trick modes)."""
 
@@ -48,8 +48,7 @@ class L4TestClass(VTSTestHelperClass):
             qc_id="L4_001",
             test_suites=["VTS_L4_AVMODULE"],
             l4_yaml_path=os.path.join(os.path.dirname(os.path.realpath(__file__)), "vts_l4_test_info.yaml"),
-            setup_file_name="vts_l4_test_setup.yaml",
-            test_config_file_name="vts_l4_test_setup.yaml",
+            setup_file_name=setup_file_full_path,
             log=log
         )
 

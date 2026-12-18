@@ -224,7 +224,7 @@ The `vts_avmodules_l4_test.py` script executes L4 tests to verify AV playback fo
 **Run Command:**
 
 ```bash
-python3 host/tests/TestCases/vts_avmodules_l4_test.py --config </PATH>/host/tests/configs/vts_rack_config.yml --deviceConfig </PATH>/host/tests/configs/vts_deviceConfig.yml
+python3 host/tests/TestCases/av/vts_avmodules_l4_test.py --config </PATH>/host/tests/configs/vts_rack_config.yml --deviceConfig </PATH>/host/tests/configs/vts_deviceConfig.yml
 ```
 
 #### To execute All Tests
@@ -234,5 +234,5 @@ The `vts_avmodules_all_tests.py` script executes all activated L1, L2, L3, and L
 **Run Command:**
 
 ```bash
-python3 host/tests/TestCases/vts_avmodules_all_tests.py --config </PATH>/host/tests/configs/vts_rack_config.yml --deviceConfig </PATH>/host/tests/configs/vts_deviceConfig.yml
+python3 host/tests/TestCases/av/vts_avmodules_all_tests.py --config </PATH>/host/tests/configs/vts_rack_config.yml --deviceConfig </PATH>/host/tests/configs/vts_deviceConfig.yml
 ```

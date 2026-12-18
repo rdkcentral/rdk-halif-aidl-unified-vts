@@ -103,7 +103,7 @@ Update below fields in the device configuration file:
 - Specify the device profile path in `profiles/<device profile>.yaml`
 - Ensure the `platform` should match with the `DUT` `platform` in vts_rack_config.yml
 - Make sure to specify the correct stream download URL to enable downloading streams for L3 test cases.
-- For testing HDMI-CEC L3, make sure `hdmiCECController` fields are currectly updated. 
+- For testing HDMI-CEC L3, make sure `hdmiCECController` fields are correctly updated.
 
 ```yaml
 deviceConfig:
@@ -122,7 +122,7 @@ deviceConfig:
 
 #### Test Setup Configuration File
 
-Example Test Setup configuration File: [vts_l3_test_setup.yaml](../host/tests/TestCases/vts_l3_test_setup.yaml)
+Example Test Setup configuration File: [vts_l3_test_setup.yaml](../host/tests/TestCases/non_av/vts_l3_test_setup.yaml)
 
 This `yaml` contains the tar ball information needed for the tests to run.
 
@@ -134,12 +134,12 @@ VTS:
   num_of_instances: 1
   test:
     artifacts:
-      - "../../../build/vts_unified.tar.gz"
+      - "../../../../build/vts_unified.tar.gz"
     execute: "./run.sh"
     type: UT-C # C (UT-C Cunit) / C++ (UT-G (g++ ut-core gtest backend))
 ```
 
-Note : The yaml doesn't need test sequence here as individual test class is imported from repsective NON AV module and run.
+Note : The yaml doesn't need test sequence here as individual test class is imported from respective NON AV module and run.
 
 ### Run on Windows Environment
 
@@ -165,4 +165,4 @@ To run the NON AVModule L3 tests in a Windows environment, follow these addition
 Once the environment is set up, you can execute the test cases with the following command
 
 ```bash
-python vts_nonavmodules_l3_test.py --config </PATH>/host/tests/configs/vts_rack_config.yml --deviceConfig </PATH>/host/tests/configs/vts_deviceConfig.yml
+python host/tests/TestCases/non_av/vts_nonavmodules_l3_test.py --config </PATH>/host/tests/configs/vts_rack_config.yml --deviceConfig </PATH>/host/tests/configs/vts_deviceConfig.yml

@@ -1,0 +1,46 @@
+#** *****************************************************************************
+# *
+# * If not stated otherwise in this file or this component's LICENSE file the
+# * following copyright and licenses apply:
+# *
+# * Copyright 2025 RDK Management
+# *
+# * Licensed under the Apache License, Version 2.0 (the "License");
+# * you may not use this file except in compliance with the License.
+# * You may obtain a copy of the License at
+# *
+# *
+# * http://www.apache.org/licenses/LICENSE-2.0
+# *
+# * Unless required by applicable law or agreed to in writing, software
+# * distributed under the License is distributed on an "AS IS" BASIS,
+# * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# * See the License for the specific language governing permissions and
+# * limitations under the License.
+# *
+#** ******************************************************************************
+
+# This is a sample test configuration file. Users can customize the YAML entries as needed
+# This test configuration file includes sample YAML entries for executing various combinations
+VTS:
+  description: "VTS L3 test setup"
+  num_of_instances: 1
+  # External devices driven by rdk_raft controllers. A test's source_index -1 uses every listed port.
+  external_devices:
+    hdmi_input_ports: [0]
+    composite_input_ports: [0]
+    hdmi_output_port: 0
+  test:
+    artifacts:
+      - "../../../../build/vts_unified.tar.gz"
+    execute: "./run.sh"
+    type: UT-C # C (UT-C Cunit) / C++ (UT-G (g++ ut-core gtest backend))
+    suites:
+      0:
+        name: "VTS_L3_AudioMixer"
+        # Stream used by the AudioMixer L3 tests (see vts_l3_AudioMixer_test_config.yaml, stream: tones_48k_2_256_1min_aac).
+        # Verify this path against the artifact server.
+        streams:
+          - Audio_Decoder/AAC_LC/Valid/tones_48k_2_256_1min.aac
+        tests:
+          - Mix_I_sink_O_HDMI

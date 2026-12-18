@@ -29,11 +29,11 @@ import importlib.util
 from pathlib import Path
 
 dir_path = os.path.dirname(os.path.realpath(__file__))
-module_path = Path(dir_path) / "../../../vts_hal_test_components"
+module_path = Path(dir_path) / "../../../../vts_hal_test_components"
 DEFAULT_CONFIG_FILE = "vts_l3_test_nonav_setup.yaml"
 
-sys.path.append(os.path.join(dir_path, "../"))
-sys.path.append(os.path.join(dir_path, "../raft"))
+sys.path.append(os.path.join(dir_path, "../../"))
+sys.path.append(os.path.join(dir_path, "../../raft"))
 from raft.framework.core.logModule import logModule
 
 

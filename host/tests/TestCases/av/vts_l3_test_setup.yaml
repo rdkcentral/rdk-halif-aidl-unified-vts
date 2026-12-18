@@ -27,7 +27,7 @@ VTS:
   num_of_instances: 1
   test:
     artifacts:
-      - "../../../build/vts_unified.tar.gz"
+      - "../../../../build/vts_unified.tar.gz"
     execute: "./run.sh"
     type: UT-C # C (UT-C Cunit) / C++ (UT-G (g++ ut-core gtest backend))
     suites:
@@ -478,3 +478,15 @@ VTS:
           - Planecontrol_Pixelformat
           - Planecontrol_Graphicsplane_Client
           - Planecontrol_Vsync
+      7:
+        name: "VTS_L3_AudioMixer"
+        # Stream used by the AudioMixer L3 tests (see vts_l3_AudioMixer_test_config.yaml, stream: tones_48k_2_256_1min_aac).
+        # Verify this path against the artifact server.
+        streams:
+          - Audio_Decoder/AAC_LC/Valid/tones_48k_2_256_1min.aac
+        devices:
+          mixer_count: 1 # Number of audio mixers on the DUT; the C++ side prompts once per mixer per run
+          hdmi_input_ports: [0] # HDMI input ports wired to the rdk_raft hdmi controller
+          composite_input_ports: [0] # Composite input ports wired to the rdk_raft composite controller
+          hdmi_output_port: 0 # HDMI output port (sink) wired to the rdk_raft hdmi controller
+        # Omit "tests" to run every test in vts_l3_AudioMixer_test_config.yaml audiomixer.L3

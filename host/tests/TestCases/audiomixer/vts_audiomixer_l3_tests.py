@@ -1,0 +1,257 @@
+#!/usr/bin/env python3
+#** *****************************************************************************
+# *
+# * If not stated otherwise in this file or this component's LICENSE file the
+# * following copyright and licenses apply:
+# *
+# * Copyright 2025 RDK Management
+# *
+# * Licensed under the Apache License, Version 2.0 (the "License");
+# * you may not use this file except in compliance with the License.
+# * You may obtain a copy of the License at
+# *
+# * http://www.apache.org/licenses/LICENSE-2.0
+# *
+# * Unless required by applicable law or agreed to in writing, software
+# * distributed under the License is distributed on an "AS IS" BASIS,
+# * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# * See the License for the specific language governing permissions and
+# * limitations under the License.
+# *
+#* *****************************************************************************
+
+"""
+RAFT driver for the AudioMixer L3 test suite (VTS_L3_AudioMixer).
+
+The C++ gtest side performs every mixer connection, setting and output check.
+This driver only prepares the external hardware the C++ side expects and answers
+its console prompt:
+
+* Requirements are derived per test from vts_l3_AudioMixer_test_config.yaml,
+  mirroring the C++ checks (confirmExternalConnections and resolveHdmiInputIndices).
+* HDMI inputs, composite inputs and the HDMI output are driven through rdk_raft
+  controllers. Only the devices needed by the next test are connected.
+* ARC, eARC, S/PDIF, optical, composite output and Bluetooth have no controller.
+  The operator confirms them on the host before the test runs.
+* The C++ "(yes/no)" prompt is answered over the DUT session. Each prompt is one
+  C++ run, which is one applicable mixer times one HDMI run. Prompt count is
+  therefore mixer_count * HDMI runs, set per suite in vts_l3_test_setup.yaml.
+"""
+
+import os
+import sys
+from dataclasses import dataclass
+from typing import Optional
+import yaml
+
+dir_path = os.path.dirname(os.path.realpath(__file__))
+sys.path.append(os.path.join(dir_path, "../../../../"))
+setup_file_full_path = test_setup_path = os.path.join(dir_path, "vts_audiomixer_l3_test_setup.yaml")
+
+from host.tests.TestCases.av.vts_helper import VTSTestHelperClass, ConfigRead
+from raft.framework.core.logModule import logModule
+from rdk_raft.controller import Controller
+
+SUITE_NAME = "VTS_L3_AudioMixer"
+MODULE_NAME = "audiomixer"
+AUDIOMIXER_CONFIG_PATH = os.path.join(
+    dir_path,
+    "../../../../vts_hal_test_components/audiomixer/audiomixer_test_configuration/vts_l3_AudioMixer_test_config.yaml",
+)
+
+HDMI_INPUT_SIGNAL_STATE = "LOCKED"
+COMPOSITE_SIGNAL_STATE = "STABLE"
+# Outputs with no rdk_raft controller; the operator connects them
+OPERATOR_OUTPUTS = {"ARC", "EARC", "SPDIF", "OPTICAL", "COMPOSITE", "BLUETOOTH"}
+
+class AudioMixerL3TestClass(VTSTestHelperClass):
+    """Runs the VTS_L3_AudioMixer suite, one C++ test case at a time, with its hardware set up."""
+
+    def __init__(self, log: logModule = None):
+        super().__init__(
+            module_name="VTS",
+            test_name="L3_AudioMixer",
+            qc_id="L3_AudioMixer_001",
+            setup_file_name=setup_file_full_path,
+            log=log,
+        )
+
+        self.test_config = ConfigRead(AUDIOMIXER_CONFIG_PATH, MODULE_NAME)
+
+    def readExternalDeviceSetup(self) -> dict:
+        """Reads the external_devices section of vts_audiomixer_l3_test_setup.yaml."""
+        setup = ConfigRead(setup_file_full_path, "VTS").fields or {}
+        devices = setup.get("external_devices") or {}
+        return {
+            "hdmi_input_ports": list(devices.get("hdmi_input_ports") or []),
+            "composite_input_ports": list(devices.get("composite_input_ports") or []),
+            "hdmi_output_port": int(devices.get("hdmi_output_port", 0)),
+        }
+
+    @staticmethod
+    def _wantedPorts(entries: list, source_type: str, available: list) -> set:
+        """Ports of source_type used by the entries; source_index -1 means every available port."""
+        ports = set()
+        for entry in entries:
+            if str(entry.get("source_type", "")).upper() != source_type:
+                continue
+            index = int(entry.get("source_index", 0))
+            ports.update(available if index == -1 else [index])
+        return ports
+
+    def parseExternalDevices(self, tc: str, test_config: ConfigRead) -> dict:
+        """Returns the external input and output devices the test case lists in the test config."""
+        tc_cfg = (test_config.fields.get("L3") or {}).get(tc)
+        if tc_cfg is None:
+            raise KeyError(f"Test case {tc} not found in the AudioMixer L3 test config")
+
+        setup = self.readExternalDeviceSetup()
+        inputs = tc_cfg.get("InputPorts") or []
+        outputs = [str(o.get("port", "")).upper() for o in (tc_cfg.get("OutputPorts") or [])]
+
+        hdmi_inputs = self._wantedPorts(inputs, "HDMI_INPUT", setup["hdmi_input_ports"])
+        composite_inputs = self._wantedPorts(inputs, "COMPOSITE_INPUT", setup["composite_input_ports"])
+        for kind, wanted, available in (
+            ("HDMI input", hdmi_inputs, setup["hdmi_input_ports"]),
+            ("Composite input", composite_inputs, setup["composite_input_ports"]),
+        ):
+            missing = wanted - set(available)
+            if missing:
+                raise ValueError(f"{kind} port(s) {sorted(missing)} used by {tc} are not in external_devices of the setup file")
+
+        return {
+            "hdmi_inputs": hdmi_inputs,
+            "composite_inputs": composite_inputs,
+            "outputs": outputs,
+            "hdmi_output_port": setup["hdmi_output_port"],
+        }
+
+    def handleExternalConnectoins(self, tc: str, test_config: ConfigRead):
+        """Connects the external devices listed for the test case; ARC, eARC, S/PDIF etc. have no controller."""
+        try:
+            self.log.info(f"Handling external connections for test case {tc}")
+            devices = self.parseExternalDevices(tc, test_config)
+            self.log.info(f"External devices for {tc}: {devices}")
+
+            connected = getattr(self, "_connectedDevices", None)
+            if connected is None:
+                connected = self._connectedDevices = {"hdmi": set(), "composite": set(), "hdmi_output": False}
+
+            # Disconnect inputs the previous test connected that this one does not need
+            for port in sorted(connected["hdmi"] - devices["hdmi_inputs"]):
+                self.hdmiInputController.connectDevice(port, False)
+                connected["hdmi"].discard(port)
+            for port in sorted(connected["composite"] - devices["composite_inputs"]):
+                self.compositeInController.connectDevice(port, False)
+                connected["composite"].discard(port)
+
+            if devices["hdmi_inputs"] - connected["hdmi"]:
+                if not self.hdmiInputController:
+                    raise RuntimeError("hdmiController is not configured for the DUT")
+                self.hdmiInputController.start()
+                for port in sorted(devices["hdmi_inputs"] - connected["hdmi"]):
+                    if not (self.hdmiInputController.connectDevice(port, True)
+                            and self.hdmiInputController.setSignalStatus(port, HDMI_INPUT_SIGNAL_STATE)):
+                        raise RuntimeError(f"HDMI input {port} connect failed")
+                    connected["hdmi"].add(port)
+
+            if devices["composite_inputs"] - connected["composite"]:
+                if not self.compositeInController:
+                    raise RuntimeError("compositeController is not configured for the DUT")
+                for port in sorted(devices["composite_inputs"] - connected["composite"]):
+                    if not (self.compositeInController.connectDevice(port, True)
+                            and self.compositeInController.setSignalStatus(port, COMPOSITE_SIGNAL_STATE)):
+                        raise RuntimeError(f"Composite input {port} connect failed")
+                    connected["composite"].add(port)
+
+            if "HDMI" in devices["outputs"] and not connected["hdmi_output"]:
+                if not self.hdmiOutputController:
+                    raise RuntimeError("hdmiController is not configured for the DUT")
+                if not self.hdmiOutputController.setHotplugState(devices["hdmi_output_port"], True):
+                    raise RuntimeError("HDMI output connect failed")
+                if not self.hdmiOutputController.setHDCPStatus(devices["hdmi_output_port"], "UNAUTHENTICATED", "UNDEFINED"):
+                    raise RuntimeError("Failed to set HDCP status to UNAUTHENTICATED")
+                if not self.hdmiOutputController.setHDCPStatus(devices["hdmi_output_port"], "AUTHENTICATION_IN_PROGRESS", "UNDEFINED"):
+                    raise RuntimeError("Failed to set HDCP status to AUTHENTICATION_IN_PROGRESS")
+                if not self.hdmiOutputController.setHDCPStatus(devices["hdmi_output_port"], "AUTHENTICATED", "VERSION_2_X"):
+                    raise RuntimeError("Failed to set HDCP status to AUTHENTICATED")
+                connected["hdmi_output"] = True
+            elif "HDMI" not in devices["outputs"] and connected["hdmi_output"]:
+                self.hdmiOutputController.setHotplugState(devices["hdmi_output_port"], False)
+                self.hdmiOutputController.setHDCPStatus(devices["hdmi_output_port"], "UNKNOWN", "UNDEFINED")
+                connected["hdmi_output"] = False
+
+            manual = [o for o in devices["outputs"] if o in OPERATOR_OUTPUTS]
+            if manual:
+                self.log.info(f"Outputs without a controller, connect manually before {tc}: {manual}")
+            return True
+        except Exception as e:
+            self.log.error(f"Failed to handle external connections for test case {tc}: {str(e)}")
+            return False
+
+    def testFunction(self) -> bool:
+        """Main executor filtering only L3 suites from setup and running them."""
+        if not self.test_prepare_function():
+            self.log.error("Test preparation failed")
+            return False
+
+        final_result = True
+
+        # Start UT menu once
+        for i, ut_menu in enumerate(self.ut_menu):
+            self.log.info(f"[Instance {i}] Starting test case...")
+            ut_menu.start()
+
+        test_suites = self.test_setup.fields.get("test", {}).get("suites", {})
+
+        for suite_key, suite in test_suites.items():
+          suite_name = suite.get("name", "")
+          # Filter only L3 suites
+          if not suite_name.startswith("VTS_L3_"):
+              continue
+
+          test_cases = suite.get("tests")
+          # If no test_cases listed in setup, default to run ALL from catalog
+          if not test_cases:
+              self.log.info(f"No test_cases in setup for {suite_name}; defaulting to ALL from catalog")
+              test_cases = ["all"]
+
+          if len(test_cases) == 1 and test_cases[0] == "all":
+              self.log.stepStart(f"Test Suite: {suite_name} Run all Test cases")
+              result = self.run_all(suite_name, use_all_wait_time=True)
+              final_result = final_result and bool(result)
+              self.log.stepResult(result, f"Test Suite: {suite_name} Run all Test cases")
+          else:
+              for tc in test_cases:
+                  if not self.handleExternalConnectoins(tc, self.test_config):
+                      self.log.error(f"Skipping {tc}: external connections failed")
+                      final_result = False
+                      continue
+
+                  promptWithAnswers = [
+                    {
+                        "query_type": "Direct",
+                        "query": "Devices connected and ready?",
+                        "input": "yes"
+                    },
+                    {
+                        "query_type": "Direct",
+                        "query": "Output OK (sound quality, volume, DAP)?",
+                        "input": "user_prompt"
+                    }
+                  ]
+                  self.log.testStart(suite_name, tc)
+                  self.log.stepStart(f"Test Suite: {suite_name} Test Case: {tc}")
+                  result = self.runTest(suite_name, tc, use_all_wait_time=True, prompt_with_answers=promptWithAnswers)
+                  final_result = final_result and bool(result)
+                  self.log.stepResult(result, f"Test Suite: {suite_name} Test Case: {tc}")
+                  self.log.testResult(f'{suite_name} Finished')
+
+          return final_result
+
+
+if __name__ == "__main__":
+    summaryLogName = os.path.splitext(os.path.basename(__file__))[0] + "_summary"
+    summaryLog = logModule("AudioMixerL3Test", level=logModule.INFO)
+    test = AudioMixerL3TestClass(summaryLog)
+    test.run(False)

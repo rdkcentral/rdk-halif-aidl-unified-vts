@@ -146,7 +146,7 @@ VTS:
   num_of_instances: 1
   test:
     artifacts:
-      - "../../../build/vts_unified.tar.gz"
+      - "../../../../build/vts_unified.tar.gz"
     execute: "./run.sh"
     type: UT-C # C (UT-C Cunit) / C++ (UT-G (g++ ut-core gtest backend))
     suites:
@@ -213,7 +213,7 @@ The `vts_avmodules_l3_test.py` script executes the activated AV Module L3 tests 
 **Run Command:**
 
 ```bash
-python3 host/tests/TestCases/vts_avmodules_l3_test.py --config </PATH>/host/tests/configs/vts_rack_config.yml --deviceConfig </PATH>/host/tests/configs/vts_deviceConfig.yml
+python3 host/tests/TestCases/av/vts_avmodules_l3_test.py --config </PATH>/host/tests/configs/vts_rack_config.yml --deviceConfig </PATH>/host/tests/configs/vts_deviceConfig.yml
 ```
 
 #### To execute All Tests
@@ -223,5 +223,5 @@ The `vts_avmodules_all_tests.py` script executes all activated L1, L2, L3, and L
 **Run Command:**
 
 ```bash
-python3 host/tests/TestCases/vts_avmodules_all_tests.py --config </PATH>/host/tests/configs/vts_rack_config.yml --deviceConfig </PATH>/host/tests/configs/vts_deviceConfig.yml
+python3 host/tests/TestCases/av/vts_avmodules_all_tests.py --config </PATH>/host/tests/configs/vts_rack_config.yml --deviceConfig </PATH>/host/tests/configs/vts_deviceConfig.yml
 ```
