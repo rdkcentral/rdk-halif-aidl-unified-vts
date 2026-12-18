@@ -24,6 +24,7 @@ import os
 import sys
 import yaml
 import re
+import time
 from pathlib import Path
 
 dir_path = os.path.dirname(os.path.realpath(__file__))
@@ -555,7 +556,12 @@ class VTSTestHelperClass(utHelperClass):
 
         for i, ut_menu in enumerate(self.ut_menu):
             self.log.info(f"[Instance {i}] Running test case: {test_case} in suite {test_suite}...")
-            output = ut_menu.select(test_suite, test_case, prompt, wait_time, False)
+            if test_suite == "VTS_L3_PlaneControl" and prompt is not None:
+                output = self._select_with_runtime_prompts(
+                    ut_menu, test_suite, test_case, prompt, wait_time
+                )
+            else:
+                output = ut_menu.select(test_suite, test_case, prompt, wait_time, False)
 
             run_summary_found = "Run Summary:" in output and "Segmentation fault" not in output
             if not run_summary_found:
@@ -594,6 +600,65 @@ class VTSTestHelperClass(utHelperClass):
         if all(r == "SKIPPED" for r in results):
             return "SKIPPED"
         return True
+
+    @staticmethod
+    def _extract_runtime_yes_no_prompt(output: str) -> str:
+        output = re.sub(r"\x1b\[[0-?]*[ -/]*[@-~]", "", output)
+        prompt_end = " (yes/no):"
+        end = output.rfind(prompt_end)
+        if end < 0:
+            raise ValueError("Could not find a yes/no prompt in UT output")
+        start = output.rfind("Validate ", 0, end)
+        if start < 0:
+            # Not a "Validate ..." question: show the last console lines before the prompt
+            lines = [l.strip() for l in output[:end].splitlines() if l.strip()]
+            return (" ".join(lines[-3:]) + prompt_end).strip()
+        return output[start:end + len(prompt_end)].strip()
+
+    def _select_with_runtime_prompts(self, ut_menu, test_suite, test_case, prompts, timeout):
+        framework = ut_menu.framework
+        original_input_prompts = framework.inputPrompts
+
+        session = framework.session
+        original_read_until = session.read_until
+        yes_no = " (yes/no):"
+
+        # Ask the user whenever the console prints a yes/no question, however many there are,
+        # and stop once the UT command prompt returns. The YAML entries are not used as a count.
+        def handle_runtime_prompts(_prompt_entries):
+            output = ""
+            buffer = ""
+            deadline = time.time() + timeout
+            while time.time() < deadline:
+                buffer += original_read_until(yes_no, timeout=5)
+                if yes_no in buffer:
+                    question = self._extract_runtime_yes_no_prompt(buffer)
+                    output += buffer
+                    buffer = ""
+                    answer = self.testUserResponse.getUserYN(question)
+                    session.write("yes" if answer else "no")
+                    deadline = time.time() + timeout
+                elif framework.commandPrompt in buffer:
+                    break
+            # select() reads to the command prompt next; hand it what was already consumed.
+            if framework.commandPrompt in buffer:
+                pending.append(buffer)
+            return output + buffer
+
+        pending = []
+
+        def read_until(value, timeout=10):
+            if pending and value == framework.commandPrompt:
+                return pending.pop()
+            return original_read_until(value, timeout)
+
+        framework.inputPrompts = handle_runtime_prompts
+        session.read_until = read_until
+        try:
+            return ut_menu.select(test_suite, test_case, prompts, timeout, False)
+        finally:
+            framework.inputPrompts = original_input_prompts
+            session.read_until = original_read_until
 
     def run_all(self, test_suite: str, use_all_wait_time: bool = False):
         """
