@@ -25,11 +25,6 @@
 VTS:
   description: "VTS L3 test setup"
   num_of_instances: 1
-  # External devices driven by rdk_raft controllers. A test's source_index -1 uses every listed port.
-  external_devices:
-    hdmi_input_ports: [0]
-    composite_input_ports: [0]
-    hdmi_output_port: 0
   test:
     artifacts:
       - "../../../../build/vts_unified.tar.gz"

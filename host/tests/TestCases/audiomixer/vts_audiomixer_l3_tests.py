@@ -111,13 +111,6 @@ class AudioMixerL3TestClass(VTSTestHelperClass):
 
         hdmi_inputs = self._wantedPorts(inputs, "HDMI_INPUT", setup["hdmi_input_ports"])
         composite_inputs = self._wantedPorts(inputs, "COMPOSITE_INPUT", setup["composite_input_ports"])
-        for kind, wanted, available in (
-            ("HDMI input", hdmi_inputs, setup["hdmi_input_ports"]),
-            ("Composite input", composite_inputs, setup["composite_input_ports"]),
-        ):
-            missing = wanted - set(available)
-            if missing:
-                raise ValueError(f"{kind} port(s) {sorted(missing)} used by {tc} are not in external_devices of the setup file")
 
         return {
             "hdmi_inputs": hdmi_inputs,
@@ -189,6 +182,40 @@ class AudioMixerL3TestClass(VTSTestHelperClass):
             self.log.error(f"Failed to handle external connections for test case {tc}: {str(e)}")
             return False
 
+    def buildPromptDictionary(self, tc: str, test_config: ConfigRead) -> list[dict[str, str]]:
+        """Builds answers for the external-connection and post-test quality prompts."""
+        devices = self.parseExternalDevices(tc, test_config)
+        tc_cfg = (test_config.fields.get("L3") or {}).get(tc)
+        if tc_cfg is None:
+            raise KeyError(f"Test case {tc} not found in the AudioMixer L3 test config")
+
+        has_hdmi_wildcard = any(
+            str(entry.get("source_type", "")).upper() == "HDMI_INPUT"
+            and int(entry.get("source_index", 0)) < 0
+            for entry in (tc_cfg.get("InputPorts") or [])
+        )
+        run_count = len(devices["hdmi_inputs"]) if has_hdmi_wildcard else 1
+        needs_connection_prompt = bool(
+            devices["hdmi_inputs"]
+            or devices["composite_inputs"]
+            or any(output not in {"SPEAKERS", "INTERNAL"} for output in devices["outputs"])
+        )
+
+        prompts = []
+        for _ in range(run_count):
+            if needs_connection_prompt:
+                prompts.append({
+                    "query_type": "Direct",
+                    "query": "Devices connected and ready?",
+                    "input": "yes",
+                })
+            prompts.append({
+                "query_type": "Direct",
+                "query": "Output OK (sound quality, volume, DAP)?",
+                "input": "user_prompt",
+            })
+        return prompts
+
     def testFunction(self) -> bool:
         """Main executor filtering only L3 suites from setup and running them."""
         if not self.test_prepare_function():
@@ -205,49 +232,39 @@ class AudioMixerL3TestClass(VTSTestHelperClass):
         test_suites = self.test_setup.fields.get("test", {}).get("suites", {})
 
         for suite_key, suite in test_suites.items():
-          suite_name = suite.get("name", "")
-          # Filter only L3 suites
-          if not suite_name.startswith("VTS_L3_"):
-              continue
+            suite_name = suite.get("name", "")
+            # Filter only L3 suites
+            if not suite_name.startswith("VTS_L3_"):
+                continue
 
-          test_cases = suite.get("tests")
-          # If no test_cases listed in setup, default to run ALL from catalog
-          if not test_cases:
-              self.log.info(f"No test_cases in setup for {suite_name}; defaulting to ALL from catalog")
-              test_cases = ["all"]
+            test_cases = suite.get("tests")
+            # If no test_cases listed in setup, default to run ALL from catalog
+            if not test_cases:
+                self.log.info(f"No test_cases in setup for {suite_name}; defaulting to ALL from catalog")
+                test_cases = ["all"]
 
-          if len(test_cases) == 1 and test_cases[0] == "all":
-              self.log.stepStart(f"Test Suite: {suite_name} Run all Test cases")
-              result = self.run_all(suite_name, use_all_wait_time=True)
-              final_result = final_result and bool(result)
-              self.log.stepResult(result, f"Test Suite: {suite_name} Run all Test cases")
-          else:
-              for tc in test_cases:
-                  if not self.handleExternalConnectoins(tc, self.test_config):
-                      self.log.error(f"Skipping {tc}: external connections failed")
-                      final_result = False
-                      continue
+            if len(test_cases) == 1 and test_cases[0] == "all":
+                self.log.stepStart(f"Test Suite: {suite_name} Run all Test cases")
+                result = self.run_all(suite_name, use_all_wait_time=True)
+                final_result = final_result and bool(result)
+                self.log.stepResult(result, f"Test Suite: {suite_name} Run all Test cases")
+            else:
+                for tc in test_cases:
+                    if not self.handleExternalConnectoins(tc, self.test_config):
+                        self.log.error(f"Skipping {tc}: external connections failed")
+                        final_result = False
+                        continue
 
-                  promptWithAnswers = [
-                    {
-                        "query_type": "Direct",
-                        "query": "Devices connected and ready?",
-                        "input": "yes"
-                    },
-                    {
-                        "query_type": "Direct",
-                        "query": "Output OK (sound quality, volume, DAP)?",
-                        "input": "user_prompt"
-                    }
-                  ]
-                  self.log.testStart(suite_name, tc)
-                  self.log.stepStart(f"Test Suite: {suite_name} Test Case: {tc}")
-                  result = self.runTest(suite_name, tc, use_all_wait_time=True, prompt_with_answers=promptWithAnswers)
-                  final_result = final_result and bool(result)
-                  self.log.stepResult(result, f"Test Suite: {suite_name} Test Case: {tc}")
-                  self.log.testResult(f'{suite_name} Finished')
+                    promptWithAnswers = self.buildPromptDictionary(tc, self.test_config)
 
-          return final_result
+                    self.log.testStart(suite_name, tc)
+                    self.log.stepStart(f"Test Suite: {suite_name} Test Case: {tc}")
+                    result = self.runTest(suite_name, tc, use_all_wait_time=True, prompt_with_answers=promptWithAnswers)
+                    final_result = final_result and bool(result)
+                    self.log.stepResult(result, f"Test Suite: {suite_name} Test Case: {tc}")
+                    self.log.testResult(f'{suite_name} Finished')
+
+        return final_result
 
 
 if __name__ == "__main__":
