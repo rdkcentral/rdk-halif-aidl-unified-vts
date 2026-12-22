@@ -69,7 +69,7 @@ class AudioMixerL3TestClass(VTSTestHelperClass):
 
     def __init__(self, log: logModule = None):
         super().__init__(
-            module_name="VTS",
+            module_name=MODULE_NAME,
             test_name="L3_AudioMixer",
             qc_id="L3_AudioMixer_001",
             setup_file_name=setup_file_full_path,
@@ -80,7 +80,7 @@ class AudioMixerL3TestClass(VTSTestHelperClass):
 
     def readExternalDeviceSetup(self) -> dict:
         """Reads the external_devices section of vts_audiomixer_l3_test_setup.yaml."""
-        setup = ConfigRead(setup_file_full_path, "VTS").fields or {}
+        setup = ConfigRead(setup_file_full_path, MODULE_NAME).fields or {}
         devices = setup.get("external_devices") or {}
         return {
             "hdmi_input_ports": list(devices.get("hdmi_input_ports") or []),
@@ -182,6 +182,124 @@ class AudioMixerL3TestClass(VTSTestHelperClass):
             self.log.error(f"Failed to handle external connections for test case {tc}: {str(e)}")
             return False
 
+    @staticmethod
+    def _dapSetFunctionSupported(profile_output: dict, set_function: str) -> bool:
+        """Matches the DAP support rules from vts_audiomixer_l3_tests.cpp."""
+        set_functions = None
+        for processor in profile_output.get("supportedAQProcessors") or []:
+            if str(processor.get("id", "")).upper() == "DOLBY_MS12_2_6":
+                set_functions = processor.get("setFunctions") or {}
+                break
+        if set_functions is None:
+            return False
+
+        dap_feature = {
+            "setSurroundDecoderEnable": ("setSurroundDecoderEnabled", "supportsSurroundDecoderEnabled"),
+            "setBassEnhancer": ("setBassEnhancer", "supportsBassEnhancer"),
+            "setVolumeLeveller": ("setVolumeLeveller", "supportsVolumeLeveller"),
+            "setSurroundVirtualizer": ("setSurroundVirtualizer", "supportsSurroundVirtualizer"),
+            "setMediaIntelligentSteering": ("setMediaIntelligentSteering", "supportsMediaIntelligentSteering"),
+            "setPostGain": ("setPostGain", "supportsPostGain"),
+            "setDialogueEnhancer": ("setDialogueEnhancer", "supportsDialogueEnhancer"),
+            "setIntelligentEqualizerMode": ("setIntelligentEqualizerMode", "supportsIntelligentEqualizerMode"),
+            "setGraphicEqualizerMode": ("setGraphicEqualizerMode", "supportsGraphicEqualizerMode"),
+            "setDynamicRangeControlMode": ("setDynamicRangeControlMode", "supportsDynamicRangeControlMode"),
+            "setAtmosLock": ("setAtmosLock", "supportsAtmosLock"),
+            "setDownmixMode": ("setDownmixMode", "supportsDownmixMode"),
+            "setVolumeModelerEnabled": ("setVolumeModelerEnabled", "supportsVolumeModelerEnabled"),
+            "setCenterSpreadingEnabled": ("setCenterSpreadingEnabled", "supportsCenterSpreadingEnabled"),
+            "setActiveDownmixEnabled": ("setActiveDownmixEnabled", "supportsActiveDownmixEnabled"),
+        }.get(set_function)
+        if dap_feature is None:
+            return False
+
+        section_name, capability_name = dap_feature
+        section = set_functions.get(section_name) or {}
+        return section.get(capability_name) is True
+
+    def countApplicableMixers(self, tc_cfg: dict) -> int:
+        """Counts profile mixers that can run the test case; the C++ side repeats the test for each."""
+
+        profile_fields = getattr(self.profile_on_host, "fields", None)
+        if not isinstance(profile_fields, dict):
+            profile_fields = getattr(self.profile_on_host, "__dict__", {})
+        resources = profile_fields.get("resources") or []
+        output_ports = profile_fields.get("outputPorts") or []
+        if not resources or not output_ports:
+            return 0
+
+        inputs = tc_cfg.get("InputPorts") or []
+        outputs = tc_cfg.get("OutputPorts") or []
+        output_types = {str(output_cfg.get("port", "")).upper() for output_cfg in outputs}
+        supported_output_types = {
+            str(output_cfg.get("portType", "")).upper()
+            for output_cfg in output_ports
+        }
+
+        if not output_types <= supported_output_types:
+            return 0
+
+        controls = tc_cfg.get("Controls") or {}
+        dap_controls = [
+            control for control in (controls.get("timed_controls") or [])
+            if str(control.get("action", "")).upper() == "SET_DAP"
+        ]
+        for dap in dap_controls:
+            output_index = int(dap.get("output_index", -1))
+            if output_index < 0 or output_index >= len(outputs):
+                return 0
+            output_type = str(outputs[output_index].get("port", "")).upper()
+            profile_output = next(
+                (
+                    output_cfg for output_cfg in output_ports
+                    if str(output_cfg.get("portType", "")).upper() == output_type
+                ),
+                None,
+            )
+            if profile_output is None:
+                return 0
+            if not self._dapSetFunctionSupported(profile_output, dap.get("set_function")):
+                return 0
+
+        count = 0
+        for mixer in resources:
+            supported_sources = {
+                str(source_type).upper()
+                for source_type in (mixer.get("supportedSourceTypes") or [])
+            }
+            mixer_inputs = mixer.get("inputs") or []
+            used_input_indices = set()
+            used_fixed_sources = set()
+            mixer_applicable = len(inputs) <= len(mixer_inputs)
+
+            for input_cfg in inputs:
+                input_index = int(input_cfg.get("input_index", -1))
+                source_type = str(input_cfg.get("source_type", "")).upper()
+                source_index = int(input_cfg.get("source_index", -1))
+                if (
+                    input_index < 0
+                    or input_index >= len(mixer_inputs)
+                    or input_index in used_input_indices
+                ):
+                    mixer_applicable = False
+                    break
+                used_input_indices.add(input_index)
+
+                if source_index >= 0:
+                    source_key = (source_type, source_index)
+                    if source_key in used_fixed_sources:
+                        mixer_applicable = False
+                        break
+                    used_fixed_sources.add(source_key)
+
+                if source_type not in supported_sources:
+                    mixer_applicable = False
+                    break
+
+            if mixer_applicable:
+                count += 1
+        return count
+
     def buildPromptDictionary(self, tc: str, test_config: ConfigRead) -> list[dict[str, str]]:
         """Builds answers for the external-connection and post-test quality prompts."""
         devices = self.parseExternalDevices(tc, test_config)
@@ -194,7 +312,10 @@ class AudioMixerL3TestClass(VTSTestHelperClass):
             and int(entry.get("source_index", 0)) < 0
             for entry in (tc_cfg.get("InputPorts") or [])
         )
-        run_count = len(devices["hdmi_inputs"]) if has_hdmi_wildcard else 1
+        hdmi_runs = len(devices["hdmi_inputs"]) if has_hdmi_wildcard else 1
+        run_count = self.countApplicableMixers(tc_cfg) * hdmi_runs
+        if run_count == 0:
+            return []
         needs_connection_prompt = bool(
             devices["hdmi_inputs"]
             or devices["composite_inputs"]

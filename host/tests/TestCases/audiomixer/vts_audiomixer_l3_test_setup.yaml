@@ -22,8 +22,8 @@
 
 # This is a sample test configuration file. Users can customize the YAML entries as needed
 # This test configuration file includes sample YAML entries for executing various combinations
-VTS:
-  description: "VTS L3 test setup"
+audiomixer:
+  description: "audiomixer L3 test setup"
   num_of_instances: 1
   test:
     artifacts:
@@ -39,3 +39,63 @@ VTS:
           - Audio_Decoder/AAC_LC/Valid/tones_48k_2_256_1min.aac
         tests:
           - Mix_I_sink_O_HDMI
+          - Mix_I_sink_O_HDMI_discontinuity
+          - Mix_I_sink_O_HDMI_EOS
+          - Mix_I_sink_O_HDMI_Flush
+          - Mix_I_sink_O_HDMI_FlushReset
+          - Mix_I_sink_O_HDMI_StopStart
+          - Mix_I_sink_O_HDMI_VolumeControl
+          - Mix_I_sink_O_HDMI_VolumeRamp
+          - Mix_I_sink_O_HDMI_Fader
+          - Mix_I_sink_O_HDMI_DAP_SurroundDecode
+          - Mix_I_sink_O_HDMI_DAP_BassEnhancer
+          - Mix_I_sink_O_HDMI_DAP_VolumeLeveller
+          - Mix_I_sink_O_HDMI_DAP_SurroundVirtualizer
+          - Mix_I_sink_O_HDMI_DAP_MediaIntelligentSteering
+          - Mix_I_sink_O_HDMI_DAP_PostGain
+          - Mix_I_sink_O_HDMI_DAP_DialogueEnhancer
+          - Mix_I_sink_O_HDMI_DAP_IntelligentEqualizerMode
+          - Mix_I_sink_O_HDMI_DAP_GraphicEqualizerMode
+          - Mix_I_sink_O_HDMI_DAP_DynamicRangeControlMode
+          - Mix_I_sink_O_HDMI_DAP_AtmosLock
+          - Mix_I_sink_O_HDMI_DAP_DownmixMode
+          - Mix_I_sink_O_HDMI_DAP_VolumeModelerEnabled
+          - Mix_I_sink_O_HDMI_DAP_CenterSpreadingEnabled
+          - Mix_I_sink_O_HDMI_DAP_ActiveDownmixEnabled
+          - Mix_I_sink_sink_O_HDMI_MultiInput
+          - Mix_I_hdmi_O_SPEAKERS
+          - Mix_I_hdmi_O_SPEAKERS_AllPorts
+          - Mix_I_sink_O_SPEAKERS
+          - Mix_I_sink_hdmi_O_SPEAKERS_MultiInput
+          - Mix_I_sink_O_SPEAKERS_discontinuity
+          - Mix_I_sink_O_SPEAKERS_EOS
+          - Mix_I_sink_O_SPEAKERS_Flush
+          - Mix_I_sink_O_SPEAKERS_FlushReset
+          - Mix_I_sink_O_SPEAKERS_StopStart
+          - Mix_I_sink_O_SPEAKERS_VolumeControl
+          - Mix_I_sink_O_SPEAKERS_VolumeRamp
+          - Mix_I_sink_O_SPEAKERS_Fader
+          - Mix_I_sink_O_SPEAKERS_DAP_SurroundDecode
+          - Mix_I_sink_O_SPEAKERS_DAP_BassEnhancer
+          - Mix_I_sink_O_SPEAKERS_DAP_VolumeLeveller
+          - Mix_I_sink_O_SPEAKERS_DAP_SurroundVirtualizer
+          - Mix_I_sink_O_SPEAKERS_DAP_MediaIntelligentSteering
+          - Mix_I_sink_O_SPEAKERS_DAP_PostGain
+          - Mix_I_sink_O_SPEAKERS_DAP_DialogueEnhancer
+          - Mix_I_sink_O_SPEAKERS_DAP_IntelligentEqualizerMode
+          - Mix_I_sink_O_SPEAKERS_DAP_GraphicEqualizerMode
+          - Mix_I_sink_O_SPEAKERS_DAP_DynamicRangeControlMode
+          - Mix_I_sink_O_SPEAKERS_DAP_AtmosLock
+          - Mix_I_sink_O_SPEAKERS_DAP_DownmixMode
+          - Mix_I_sink_O_SPEAKERS_DAP_VolumeModelerEnabled
+          - Mix_I_sink_O_SPEAKERS_DAP_CenterSpreadingEnabled
+          - Mix_I_sink_O_SPEAKERS_DAP_ActiveDownmixEnabled
+          - Mix_I_composite_O_ARC
+          - Mix_I_sink_O_EARC
+          - Mix_I_sink_O_SPDIF
+          - Mix_I_hdmi_O_ARC
+          - Mix_I_hdmi_O_EARC
+          - Mix_I_hdmi_O_SPDIF
+          - Mix_I_composite_O_SPEAKERS
+          - Mix_I_composite_O_EARC
+          - Mix_I_composite_O_SPDIF

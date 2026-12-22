@@ -106,7 +106,7 @@ class VTSTestHelperClass(utHelperClass):
         # Setup test environment
         self.bin_path = "bin/"
         self.profile_path = "profiles/"
-        self.target_workspace = os.path.join(self.target_workspace, self.module_name).replace("\\", "/")
+        #self.target_workspace = os.path.join(self.target_workspace, self.module_name).replace("\\", "/")
         self.run_path = os.path.join(self.target_workspace, self.bin_path).replace("\\", "/")
         self.download_path = os.path.join(self.run_path, self.download_path)
 
@@ -122,6 +122,7 @@ class VTSTestHelperClass(utHelperClass):
 
         # Profile and test menu setup
         profile = device_test_setup.get("profile")
+        self.profile_on_host = ConfigRead(profile, self.module_name)
         directory, filename = os.path.split(profile)
         name, ext = os.path.splitext(filename)
         self.module_config_profile_files = []

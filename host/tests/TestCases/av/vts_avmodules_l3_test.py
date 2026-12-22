@@ -24,7 +24,7 @@ import os
 import sys
 
 dir_path = os.path.dirname(os.path.realpath(__file__))
-sys.path.append(os.path.join(dir_path, "../../"))
+sys.path.append(os.path.join(dir_path, "../../../../"))
 
 from host.tests.TestCases.av.vts_helper import VTSTestHelperClass
 from raft.framework.core.logModule import logModule
