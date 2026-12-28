@@ -1,0 +1,14 @@
+av_playback:
+  scheme: "clearkey"
+  mode: "AES_CTR"
+  # Public test keys only; never use production keys.
+  kid_hex: "101112131415161718191a1b1c1d1e1f"
+  key_hex: "000102030405060708090a0b0c0d0e0f"
+  iv_hex: "a0a1a2a3a4a5a6a70000000000000000"
+  # Names must match the existing suite YAML stream entries. The existing
+  # parsers resolve these names to input paths, codecs and frame metadata.
+  video_scenario: "Planecontrol_Mapping"
+  video_stream: "H264_HIGH_1920x1080_DR_SDR_DR_BT709_60p_PIXEL_FORMAT_YCBCR420_734_GOP"
+  audio_scenario: "Mix_I_sink_O_HDMI"
+  audio_decoder_scenario: "Decode"
+  audio_stream: "tones_48k_2_256_1min_aac"
