@@ -281,9 +281,10 @@ void validatePlayback(const Result& result)
     UT_LOG_INFO("AV playback: decoded=%d errors=%d drops=%d decoderEvents=%d FFR=%d EOS=%d underflows=%d",
                 result.framesDecoded, result.decodeErrors, result.framesDropped, result.decoderErrors,
                 result.firstFrameRendered, result.endOfStream, result.underflows);
-    UT_ASSERT_TRUE(result.framesDecoded > 0);
-    UT_ASSERT_EQUAL(result.decodeErrors, 0);
-    UT_ASSERT_EQUAL(result.framesDropped, 0);
+    // Decoder metrics may be -1 when the HAL does not implement the counter.
+    UT_ASSERT_TRUE(result.framesDecoded > 0 || result.framesDecoded == -1);
+    UT_ASSERT_TRUE(result.decodeErrors == 0 || result.decodeErrors == -1);
+    UT_ASSERT_TRUE(result.framesDropped == 0 || result.framesDropped == -1);
     UT_ASSERT_EQUAL(result.decoderErrors, 0);
     UT_ASSERT_TRUE(result.firstFrameRendered);
     UT_ASSERT_TRUE(result.endOfStream);
@@ -292,8 +293,9 @@ void validatePlayback(const Result& result)
 
 }  // namespace
 
-class VTS_L3_AvPlaybackDrm : public UTCore {
+class VTS_L3_AvPlaybackDrm : public DrmSchemeTest {
 public:
+    VTS_L3_AvPlaybackDrm() : DrmSchemeTest("clearkey", "L3") {}
     static bool enabled()
     {
         const char* value = vts_drm_config_value("DRM_L3_ENABLE");
@@ -301,8 +303,10 @@ public:
     }
     void SetUp() override
     {
-        if (!enabled())
-            UT_IGNORE_TEST() << "DRM L3 disabled; set DRM_L3_ENABLE=1";
+        // Selects the ClearKey profile and binds its factory; restored in TearDown().
+        DrmSchemeTest::SetUp();
+        if (IsSkipped() || HasFatalFailure())
+            return;
         UT_ASSERT_NOT_EQUAL_FATAL(gDrmFactory, nullptr) << "DRM factory unavailable";
         mBufferManager = android::interface_cast<com::rdk::hal::avbuffer::IAVBuffer>(
             android::defaultServiceManager()->getService(
@@ -314,6 +318,7 @@ public:
     }
     void TearDown() override
     {
+        DrmSchemeTest::TearDown();
         if (!mHeapRecorded)
             return;
         com::rdk::hal::avbuffer::HeapMetrics after;

@@ -37,7 +37,7 @@ OUT_TAR_FILE=vts_unified.tar.gz
 declare -a HALIF_TEST_COMPONENTS=(
   avbuffer drm audiodecoder audiosink videodecoder videosink avclock planecontrol
   hdmicec hdmiinput hdmioutput deepsleep compositeinput deviceinfo bootreason firmwareupdate indicator
-  sensor-thermal sensor-motion audiomixer
+  sensor-thermal sensor-motion audiomixer panel
 )
 
 # Define the directory where the repository will be cloned
@@ -217,6 +217,9 @@ unified_manifest()
     # hidden by an existing, otherwise non-empty component directory.
     local components_ready=1
     for component in "${HALIF_TEST_COMPONENTS[@]}"; do
+        if [ "${component}" = "audiomixer" ] && [ "${ENABLE_AUDIO_MIXER_TEST:-0}" != "1" ]; then
+            continue
+        fi
         local component_dir="${RDK_HAL_TEST_DIR}/${component}"
         if [ ! -d "${component_dir}" ] || [ -z "$(ls -A "${component_dir}" 2>/dev/null)" ]; then
             components_ready=0
@@ -1048,8 +1051,12 @@ if [ "${ENABLE_PLANE_CONTROL_TEST}" = "1" ]; then
 echo -e "${BOLD}${GREEN}EGL_LIB_PATH           : ${RESET}${YELLOW}$EGL_LIB_PATH${RESET}"
 fi
 if [ "${ENABLE_AV_PLAYBACK_DRM_TEST}" = "1" ]; then
+if [ "${TARGET}" = "linux" ]; then
+echo -e "${BOLD}${GREEN}OpenSSL                : ${RESET}${YELLOW}system headers and libcrypto${RESET}"
+else
 echo -e "${BOLD}${GREEN}OPENSSL_INCLUDE_DIR    : ${RESET}${YELLOW}$OPENSSL_INCLUDE_DIR${RESET}"
 echo -e "${BOLD}${GREEN}OPENSSL_CRYPTO_LIBRARY : ${RESET}${YELLOW}$OPENSSL_CRYPTO_LIBRARY${RESET}"
+fi
 fi
 echo -e "${BOLD}${GREEN}TARGET                 : ${RESET}${YELLOW}$TARGET${RESET}"
 
@@ -1074,7 +1081,9 @@ elif [[ "$1" == [Tt]arget=* ]]; then
         validate_egl_lib_path
     fi
     if [ "${ENABLE_AV_PLAYBACK_DRM_TEST}" = "1" ]; then
-        validate_openssl_paths
+        if [ "${TARGET}" != "linux" ]; then
+            validate_openssl_paths
+        fi
     fi
     unified_manifest || {
         echo -e "${BOLD}${RED}Failed to sync unified manifest. Exiting.${RESET}"

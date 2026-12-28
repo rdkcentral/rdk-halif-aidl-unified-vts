@@ -95,10 +95,12 @@
 #include "vts_motionsensor_init.h"
 #include "vts_indicator_init.h"
 #include "vts_compositeinput_init.h"
+#include "vts_panel_init.h"
 
 int main(int argc, char **argv)
 {
-    UT_status_t result;
+    UT_status_t result = UT_STATUS_OK;
+    bool initFailed = false;
 
     UT_init(argc, argv);
 
@@ -129,12 +131,13 @@ int main(int argc, char **argv)
     UT_LOG("\t VTS UNIFIED Motion Sensor HALIF Test Version: \033[0;32m%s\033[0m",MOTIONSENSOR_VERSION);
     UT_LOG("\t VTS UNIFIED Indicator HALIF Test Version: \033[0;32m%s\033[0m",INDICATOR_VERSION);
     UT_LOG("\t VTS UNIFIED Compositeinput HALIF Test Version: \033[0;32m%s\033[0m",COMPOSITEINPUT_VERSION);
+    UT_LOG("\t VTS UNIFIED Panel HALIF Test Version: \033[0;32m%s\033[0m",PANEL_VERSION);
     UT_LOG("==========================================================================");
     result = VTS_AVBuffer_init();
     if(result != UT_STATUS_OK)
     {
         UT_LOG_ERROR("Failed to initialize AVBuffer");
-        result = UT_STATUS_FAILURE;
+        initFailed = true;
     }
 
 #ifdef ENABLE_DRM_TEST
@@ -142,7 +145,7 @@ int main(int argc, char **argv)
     if(result != UT_STATUS_OK)
     {
         UT_LOG_ERROR("Failed to initialize DRM");
-        result = UT_STATUS_FAILURE;
+        initFailed = true;
     }
 #endif
 
@@ -150,35 +153,35 @@ int main(int argc, char **argv)
     if(result != UT_STATUS_OK)
     {
         UT_LOG_ERROR("Failed to initialize AudioDecoder");
-        result = UT_STATUS_FAILURE;
+        initFailed = true;
     }
 
     result = VTS_VideoDecoder_init();
     if(result != UT_STATUS_OK)
     {
         UT_LOG_ERROR("Failed to initialize VideoDecoder");
-        result = UT_STATUS_FAILURE;
+        initFailed = true;
     }
 
     result = VTS_AudioSink_init();
     if(result != UT_STATUS_OK)
     {
         UT_LOG_ERROR("Failed to initialize AudioSink");
-        result = UT_STATUS_FAILURE;
+        initFailed = true;
     }
 
     result = VTS_VideoSink_init();
     if(result != UT_STATUS_OK)
     {
         UT_LOG_ERROR("Failed to initialize VideoSink");
-        result = UT_STATUS_FAILURE;
+        initFailed = true;
     }
 
     result = VTS_AVClock_init();
     if(result != UT_STATUS_OK)
     {
         UT_LOG_ERROR("Failed to initialize AV Clock");
-        result = UT_STATUS_FAILURE;
+        initFailed = true;
     }
 
 #ifdef ENABLE_PLANE_CONTROL_TEST
@@ -186,7 +189,7 @@ int main(int argc, char **argv)
     if(result != UT_STATUS_OK)
     {
         UT_LOG_ERROR("Failed to initialize Plane Control");
-        result = UT_STATUS_FAILURE;
+        initFailed = true;
     }
 #endif
 
@@ -195,7 +198,7 @@ int main(int argc, char **argv)
     if(result != UT_STATUS_OK)
     {
         UT_LOG_ERROR("Failed to initialize AV L4 Tests");
-        result = UT_STATUS_FAILURE;
+        initFailed = true;
     }
 #endif
 
@@ -204,7 +207,7 @@ int main(int argc, char **argv)
     if(result != UT_STATUS_OK)
     {
         UT_LOG_ERROR("Failed to initialize Audio Mixer");
-        result = UT_STATUS_FAILURE;
+        initFailed = true;
     }
 #endif
 
@@ -212,88 +215,90 @@ int main(int argc, char **argv)
     if(result != UT_STATUS_OK)
     {
         UT_LOG_ERROR("Failed to initialize HDMI CEC Tests");
-        result = UT_STATUS_FAILURE;
+        initFailed = true;
     }
 
     result = VTS_HDMIINPUT_init();
     if(result != UT_STATUS_OK)
     {
         UT_LOG_ERROR("Failed to initialize HDMI Input Tests");
-        result = UT_STATUS_FAILURE;
+        initFailed = true;
     }
 
     result = VTS_HDMIOUTPUT_init();
     if (result != UT_STATUS_OK)
     {
         UT_LOG_ERROR("Failed to initialize HDMI output service\n");
-        result = UT_STATUS_FAILURE;
+        initFailed = true;
     }
 
     result = VTS_DEEPSLEEP_init();
     if (result != UT_STATUS_OK)
     {
         UT_LOG_ERROR("Failed to initialize Deep Sleep service\n");
-        result = UT_STATUS_FAILURE;
+        initFailed = true;
     }
 
     result = VTS_DEVICEINFO_init();
     if (result != UT_STATUS_OK)
     {
         UT_LOG_ERROR("VTS_DEVICEINFO_init() failed!");
-        result = UT_STATUS_FAILURE;
+        initFailed = true;
     }
 
     result = VTS_BOOT_init();
     if (result != UT_STATUS_OK)
     {
         UT_LOG_ERROR("VTS_BOOT_init() failed!");
-        result = UT_STATUS_FAILURE;
+        initFailed = true;
     }
 
     result = VTS_FIRMWAREUPDATE_init();
     if (result != UT_STATUS_OK)
     {
         UT_LOG_ERROR("VTS_FIRMWAREUPDATE_init() failed!");
-        result = UT_STATUS_FAILURE;
+        initFailed = true;
     }
 
     result = VTS_THERMALSENSOR_init();
     if (result != UT_STATUS_OK)
     {
         UT_LOG_ERROR("Failed to initialize Thermal Sensor service");
-        result = UT_STATUS_FAILURE;
+        initFailed = true;
     }
 
     result = VTS_MOTIONSENSOR_init();
     if (result != UT_STATUS_OK)
     {
         UT_LOG_ERROR("Failed to initialize Motion Sensor service");
-        result = UT_STATUS_FAILURE;
+        initFailed = true;
     }
 
     result = VTS_INDICATOR_init();
     if (result != UT_STATUS_OK)
     {
         UT_LOG_ERROR("VTS_INDICATOR_init() failed!");
-        result = UT_STATUS_FAILURE;
+        initFailed = true;
     }
 
     result = VTS_COMPOSITEINPUT_init();
     if (result != UT_STATUS_OK)
     {
         UT_LOG_ERROR("Failed to initialize Compositeinput service\n");
-        result = UT_STATUS_FAILURE;
+        initFailed = true;
     }
 
-    UT_status_t ut_result = UT_run_tests();
+    result = VTS_PANEL_init();
+    if (result != UT_STATUS_OK)
+    {
+        UT_LOG_ERROR("Failed to initialize Panel service");
+        initFailed = true;
+    }
 
-    if (result != UT_STATUS_OK || ut_result != UT_STATUS_OK)
+    result = UT_run_tests();
+    if (initFailed)
     {
         result = UT_STATUS_FAILURE;
-    }
-    else
-    {
-        result = UT_STATUS_OK;
     }
     VTS_AudioDecoder_destroy();
     VTS_VideoDecoder_destroy();
@@ -313,6 +318,7 @@ int main(int argc, char **argv)
     VTS_MOTIONSENSOR_destroy();
     VTS_INDICATOR_destroy();
     VTS_COMPOSITEINPUT_destroy();
+    VTS_PANEL_destroy();
 #ifdef ENABLE_DRM_TEST
     VTS_Drm_destroy();
 #endif

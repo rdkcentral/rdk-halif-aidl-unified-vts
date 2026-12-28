@@ -164,7 +164,7 @@ export ENABLE_DRM_TEST=1
 # Enable ClearKey AV playback L3 (requires all three flags above:
 # ENABLE_DRM_TEST, ENABLE_PLANE_CONTROL_TEST and ENABLE_AUDIO_MIXER_TEST)
 export ENABLE_AV_PLAYBACK_DRM_TEST=1
-# ... and also requires OpenSSL (see "ClearKey AV Playback L3 Tests")
+# ARM only: provide OpenSSL headers and library for the target toolchain
 export OPENSSL_INCLUDE_DIR=/path/to/target/openssl/include
 export OPENSSL_CRYPTO_LIBRARY=/path/to/target/openssl/lib/libcrypto.a
 ```
@@ -255,7 +255,7 @@ export EGL_LIB_PATH=/path/to/arm/egl_pkg
 
 For Linux x86, use an x86 EGL package and `./build.sh Target=linux` with the same feature flags. If also enabling AV L4 tests, export `ENABLE_AV_L4_TEST=1` and a matching `GST_LIB_PATH`.
 
-The ClearKey reference crypto helper needs OpenSSL headers and libcrypto. When `ENABLE_AV_PLAYBACK_DRM_TEST=1`, both variables below are **required**; the build stops with an error before compilation if either is missing:
+The ClearKey reference crypto helper needs OpenSSL headers and libcrypto. Linux builds use the system OpenSSL headers and `libcrypto` (`-lcrypto`); install the host OpenSSL development package if needed. ARM cross-builds require OpenSSL headers and a library built for the ARM target, provided with both variables below. The build stops before compilation if either ARM path is missing or invalid:
 
 ```bash
 export OPENSSL_INCLUDE_DIR=/path/to/target/openssl/include
