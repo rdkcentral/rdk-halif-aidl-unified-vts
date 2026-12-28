@@ -1,10 +1,5 @@
 # ClearKey AV Playback L3 Tests
 
-Source: [vts_av_playback_l3_tests.cpp](./vts_av_playback_l3_tests.cpp)
-
-The suite (`VTS_L3_AvPlaybackDrm`) acts as a VTS client of the DRM, AVBuffer and
-decoder/sink HAL AIDL interfaces. It is gated by `DRM_L3_ENABLE=1`.
-
 ## Sequence diagram (`playProtectedVideo_pos` / `playProtectedAudio_pos`)
 
 ```mermaid

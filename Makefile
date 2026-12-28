@@ -256,6 +256,9 @@ XLDFLAGS += $(DRM_CURL_LIBS)
 endif
 
 ifeq ($(ENABLE_AV_PLAYBACK_DRM_TEST),1)
+ifeq ($(TARGET),linux)
+XLDFLAGS += -lcrypto
+else
 ifeq ($(OPENSSL_INCLUDE_DIR),)
 $(error ENABLE_AV_PLAYBACK_DRM_TEST=1 requires OPENSSL_INCLUDE_DIR=/path/to/target/openssl/include)
 endif
@@ -264,6 +267,7 @@ $(error ENABLE_AV_PLAYBACK_DRM_TEST=1 requires OPENSSL_CRYPTO_LIBRARY=/path/to/t
 endif
 INC_DIRS += $(OPENSSL_INCLUDE_DIR)
 XLDFLAGS += $(OPENSSL_CRYPTO_LIBRARY)
+endif
 endif
 
 # Graphics libraries
