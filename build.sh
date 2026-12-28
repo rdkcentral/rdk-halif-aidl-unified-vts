@@ -37,6 +37,8 @@ OUT_TAR_FILE=vts_unified.tar.gz
 declare -a HALIF_TEST_COMPONENTS=(
   avbuffer drm audiodecoder audiosink videodecoder videosink avclock planecontrol
   hdmicec hdmiinput hdmioutput deepsleep compositeinput deviceinfo bootreason firmwareupdate indicator
+  avbuffer audiodecoder audiosink videodecoder videosink avclock planecontrol
+  hdmicec hdmiinput hdmioutput deepsleep compositeinput panel deviceinfo bootreason firmwareupdate indicator
   sensor-thermal sensor-motion audiomixer
 )
 

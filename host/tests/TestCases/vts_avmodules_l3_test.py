@@ -28,6 +28,7 @@ sys.path.append(os.path.join(dir_path, "../"))
 
 from vts_helper import VTSTestHelperClass
 from raft.framework.core.logModule import logModule
+from raft.framework.plugins.ut_raft.utPlayer import utPlayer
 
 
 class L3TestClass(VTSTestHelperClass):
@@ -63,6 +64,11 @@ class L3TestClass(VTSTestHelperClass):
             # Filter only L3 suites
             if not suite_name.startswith("VTS_L3_"):
                 continue
+
+            if suite_name == "VTS_L3_PlaneControl":
+                self.player_session = self.dut.getConsoleSession("ssh_player")
+                self.player_session.prompt = self.prompt
+                self.vts_player = utPlayer(self.player_session, self.cpe.get("soc_vendor"))
 
             test_cases = suite.get("tests")
             # If no test_cases listed in setup, default to run ALL from catalog
