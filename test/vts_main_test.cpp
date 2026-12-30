@@ -92,6 +92,7 @@
 #include "vts_motionsensor_init.h"
 #include "vts_indicator_init.h"
 #include "vts_compositeinput_init.h"
+#include "vts_panel_init.h"
 
 int main(int argc, char **argv)
 {
@@ -123,6 +124,7 @@ int main(int argc, char **argv)
     UT_LOG("\t VTS UNIFIED Motion Sensor HALIF Test Version: \033[0;32m%s\033[0m",MOTIONSENSOR_VERSION);
     UT_LOG("\t VTS UNIFIED Indicator HALIF Test Version: \033[0;32m%s\033[0m",INDICATOR_VERSION);
     UT_LOG("\t VTS UNIFIED Compositeinput HALIF Test Version: \033[0;32m%s\033[0m",COMPOSITEINPUT_VERSION);
+    UT_LOG("\t VTS UNIFIED Panel HALIF Test Version: \033[0;32m%s\033[0m",PANEL_VERSION);
     UT_LOG("==========================================================================");
     result = VTS_AVBuffer_init();
     if(result != UT_STATUS_OK)
@@ -270,6 +272,13 @@ int main(int argc, char **argv)
         result = UT_STATUS_FAILURE;
     }
 
+    result = VTS_PANEL_init();
+    if (result != UT_STATUS_OK)
+    {
+        UT_LOG_ERROR("Failed to initialize Panel service");
+        result = UT_STATUS_FAILURE;
+    }
+
     UT_status_t ut_result = UT_run_tests();
 
     if (result != UT_STATUS_OK || ut_result != UT_STATUS_OK)
@@ -298,6 +307,7 @@ int main(int argc, char **argv)
     VTS_MOTIONSENSOR_destroy();
     VTS_INDICATOR_destroy();
     VTS_COMPOSITEINPUT_destroy();
+    VTS_PANEL_destroy();
 
     return result;
 }

@@ -44,6 +44,7 @@ AUDIOMIXER_TEST_DIR := $(VTS_TEST_DIR)/audiomixer
 THERMALSENSOR_TEST_DIR := $(VTS_TEST_DIR)/sensor-thermal
 MOTIONSENSOR_TEST_DIR := $(VTS_TEST_DIR)/sensor-motion
 COMPOSITEINPUT_TEST_DIR := $(VTS_TEST_DIR)/compositeinput
+PANEL_TEST_DIR := $(VTS_TEST_DIR)/panel
 
 COMMON_DIR := $(ROOT_DIR)/common
 VTS_PLAYER := $(COMMON_DIR)/vts_player
@@ -79,6 +80,7 @@ HDMIINPUT_VERSION := $(shell cd $(HDMIINPUT_TEST_DIR) && git describe --tags --a
 HDMIOUTPUT_VERSION := $(shell cd $(HDMIOUTPUT_TEST_DIR) && git describe --tags --always 2>/dev/null || echo "$(VERSION)")
 DEEPSLEEP_VERSION := $(shell cd $(DEEPSLEEP_TEST_DIR) && git describe --tags --always 2>/dev/null || echo "$(VERSION)")
 COMPOSITEINPUT_VERSION := $(shell cd $(COMPOSITEINPUT_TEST_DIR) && git describe --tags --always 2>/dev/null || echo "$(VERSION)")
+PANEL_VERSION := $(shell cd $(PANEL_TEST_DIR) && git describe --tags --always 2>/dev/null || echo "$(VERSION)")
 DEVICEINFO_VERSION := $(shell cd $(DEVICEINFO_TEST_DIR) && git describe --tags --always 2>/dev/null || echo "$(VERSION)")
 BOOT_VERSION := $(shell cd $(BOOT_TEST_DIR) && git describe --tags --always 2>/dev/null || echo "$(VERSION)")
 FLASH_VERSION := $(shell cd $(FLASH_TEST_DIR) && git describe --tags --always 2>/dev/null || echo "$(VERSION)")
@@ -102,6 +104,7 @@ $(info HDMIINPUT_VERSION: $(HDMIINPUT_VERSION))
 $(info HDMIOUTPUT_VERSION: $(HDMIOUTPUT_VERSION))
 $(info DEEPSLEEP_VERSION: $(DEEPSLEEP_VERSION))
 $(info COMPOSITEINPUT_VERSION: $(COMPOSITEINPUT_VERSION))
+$(info PANEL_VERSION: $(PANEL_VERSION))
 $(info DEVICEINFO_VERSION: $(DEVICEINFO_VERSION))
 $(info BOOT_VERSION: $(BOOT_VERSION))
 $(info FLASH_VERSION: $(FLASH_VERSION))
@@ -134,6 +137,7 @@ CXXFLAGS := -std=c++17 -g3 -O0 -Wno-unknown-pragmas -Wno-attributes\
             -DHDMIOUTPUT_VERSION=\"$(HDMIOUTPUT_VERSION)\" \
             -DDEEPSLEEP_VERSION=\"$(DEEPSLEEP_VERSION)\" \
             -DCOMPOSITEINPUT_VERSION=\"$(COMPOSITEINPUT_VERSION)\" \
+            -DPANEL_VERSION=\"$(PANEL_VERSION)\" \
             -DDEVICEINFO_VERSION=\"$(DEVICEINFO_VERSION)\" \
             -DBOOT_VERSION=\"$(BOOT_VERSION)\" \
             -DFLASH_VERSION=\"$(FLASH_VERSION)\" \
@@ -174,6 +178,7 @@ SRC_DIRS += $(HDMIINPUT_TEST_DIR)/src
 SRC_DIRS += $(HDMIOUTPUT_TEST_DIR)/src
 SRC_DIRS += $(DEEPSLEEP_TEST_DIR)/src
 SRC_DIRS += $(COMPOSITEINPUT_TEST_DIR)/src
+SRC_DIRS += $(PANEL_TEST_DIR)/src
 SRC_DIRS += $(DEVICEINFO_TEST_DIR)/src
 SRC_DIRS += $(BOOT_TEST_DIR)/src
 SRC_DIRS += $(FLASH_TEST_DIR)/src
