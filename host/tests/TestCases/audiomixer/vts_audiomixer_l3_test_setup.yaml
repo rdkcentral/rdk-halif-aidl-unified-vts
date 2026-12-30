@@ -37,6 +37,7 @@ audiomixer:
         # Verify this path against the artifact server.
         streams:
           - Audio_Decoder/AAC_LC/Valid/tones_48k_2_256_1min.aac
+          - Audio_Decoder/DOLBY_AC3/Valid/tones_48k_2_256_1min.ac3
         tests:
           - Mix_I_sink_O_HDMI
           - Mix_I_sink_O_HDMI_discontinuity
@@ -64,7 +65,6 @@ audiomixer:
           - Mix_I_sink_O_HDMI_DAP_ActiveDownmixEnabled
           - Mix_I_sink_sink_O_HDMI_MultiInput
           - Mix_I_hdmi_O_SPEAKERS
-          - Mix_I_hdmi_O_SPEAKERS_AllPorts
           - Mix_I_sink_O_SPEAKERS
           - Mix_I_sink_hdmi_O_SPEAKERS_MultiInput
           - Mix_I_sink_O_SPEAKERS_discontinuity

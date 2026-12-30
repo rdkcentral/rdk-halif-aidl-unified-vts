@@ -366,6 +366,11 @@ class AudioMixerL3TestClass(VTSTestHelperClass):
                 self.log.info(f"No test_cases in setup for {suite_name}; defaulting to ALL from catalog")
                 test_cases = ["all"]
 
+            # Download streams for this suite using helper (reads list directly)
+            streams = suite.get("streams", [])
+            if not self.download_streams_from_list(streams):
+                final_result = False
+
             if len(test_cases) == 1 and test_cases[0] == "all":
                 self.log.stepStart(f"Test Suite: {suite_name} Run all Test cases")
                 result = self.run_all(suite_name, use_all_wait_time=True)
