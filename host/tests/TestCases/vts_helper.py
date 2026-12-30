@@ -36,7 +36,7 @@ from raft.framework.core.logModule import logModule
 from raft.framework.plugins.ut_raft.utSuiteNavigator import UTSuiteNavigatorClass
 from raft.framework.plugins.ut_raft.utBaseUtils import utBaseUtils
 from raft.framework.plugins.ut_raft.utUserResponse import utUserResponse
-
+from rdk_raft.controller import Controller
 
 class VTSTestHelperClass(utHelperClass):
     """
@@ -84,10 +84,8 @@ class VTSTestHelperClass(utHelperClass):
 
         # Load configurations (allow override for L1/L2/L3 runners)
         # Default to module-specific setup file if not provided
-        setup_file = setup_file_name
-        test_cfg_file = test_config_file_name
-        self.test_setup_path = os.path.join(dir_path, setup_file)
-        self.test_config_local_path = os.path.join(dir_path, test_cfg_file)
+        self.test_setup_path = setup_file_name
+        self.test_config_local_path = test_config_file_name
         self.test_setup = ConfigRead(self.test_setup_path, self.module_name)
         self.test_config = ConfigRead(self.test_config_local_path, self.module_name)
 
@@ -115,6 +113,16 @@ class VTSTestHelperClass(utHelperClass):
         self.run_path = os.path.join(self.target_workspace, self.bin_path).replace("\\", "/")
         self.download_path = os.path.join(self.run_path, self.download_path)
 
+        # Initialize controllers for external devices
+        self.hdmiOutputController = None
+        self.hdmiInputController = None
+        self.compositeInController = None
+        if self.dut.rawConfig.get("dut").get("compositeController"):
+            self.compositeInController = Controller.composite_input(self.log, self.dut.rawConfig.get("dut").get("compositeController"))
+        if self.dut.rawConfig.get("dut").get("hdmiController"):
+            self.hdmiInputController = Controller.hdmi_input(self.log, self.dut.rawConfig.get("dut").get("hdmiController"))
+            self.hdmiOutputController = Controller.hdmi_output(self.log, self.dut.rawConfig.get("dut").get("hdmiController"))
+
         # Profile and test menu setup
         profile = device_test_setup.get("profile")
         directory, filename = os.path.split(profile)
@@ -122,6 +130,10 @@ class VTSTestHelperClass(utHelperClass):
         self.module_config_profile_files = []
         self.ut_menu = []
         self.copied_binaries = []  # Track copied binaries for cleanup
+
+        self.profile_on_host = None
+        if self.module_name != "VTS":
+            self.profile_on_host = ConfigRead(profile, self.module_name)
 
         for i in range(self.instance_list):
             if self.instance_list == 1:
@@ -527,7 +539,7 @@ class VTSTestHelperClass(utHelperClass):
             self.log.error(f"Failed to clean up streams: {str(e)}")
             return False
 
-    def runTest(self, test_suite: str, test_case: str, use_all_wait_time: bool = False):
+    def runTest(self, test_suite: str, test_case: str, use_all_wait_time: bool = False, prompt_with_answers: list = None):
         """
         Runs a specific test case for the given test suite.
 
@@ -546,8 +558,8 @@ class VTSTestHelperClass(utHelperClass):
         wait_time = self.all_wait_time if use_all_wait_time else self.wait_time
 
         # Load prompt config only for VTS_L3_PlaneControl test case (once, outside loop)
-        prompt = None
-        if test_suite == "VTS_L3_PlaneControl":
+        prompt = prompt_with_answers
+        if prompt is None and test_suite == "VTS_L3_PlaneControl":
             self.test_promptPath = os.path.join(dir_path, "vts_avmodule_prompt.yaml")
             self.testPrompt = ConfigRead(self.test_promptPath, self.module_name)
             fields = getattr(self.testPrompt, "fields", {})

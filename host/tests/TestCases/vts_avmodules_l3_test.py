@@ -30,6 +30,7 @@ from vts_helper import VTSTestHelperClass
 from raft.framework.core.logModule import logModule
 from raft.framework.plugins.ut_raft.utPlayer import utPlayer
 
+setup_file_full_path = os.path.join(dir_path, "vts_l3_test_setup.yaml")
 
 class L3TestClass(VTSTestHelperClass):
     """Runs all L3 AVModule test suites (with streams) in a single entrypoint."""
@@ -39,8 +40,8 @@ class L3TestClass(VTSTestHelperClass):
             module_name="VTS",
             test_name="L3_AVModule",
             qc_id="L3_001",
-            setup_file_name="vts_l3_test_setup.yaml",
-            test_config_file_name="vts_l3_test_setup.yaml",
+            setup_file_name=setup_file_full_path,
+            test_config_file_name=setup_file_full_path,
             log=log,
         )
 

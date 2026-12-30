@@ -28,7 +28,7 @@ sys.path.append(os.path.join(dir_path, "../"))
 
 from vts_helper import VTSTestHelperClass
 from raft.framework.core.logModule import logModule
-
+setup_file_full_path = os.path.join(dir_path, "vts_l1l2_test_setup.yaml")
 
 class L1L2TestClass(VTSTestHelperClass):
     """Runs all L1 and L2 VTS test suites in a single entrypoint."""
@@ -38,8 +38,8 @@ class L1L2TestClass(VTSTestHelperClass):
             module_name="VTS",
             test_name="L1L2Test",
             qc_id="L1L2_001",
-            setup_file_name="vts_l1l2_test_setup.yaml",
-            test_config_file_name="vts_l1l2_test_setup.yaml",
+            setup_file_name=setup_file_full_path,
+            test_config_file_name=setup_file_full_path,
             log=log,
         )
 
