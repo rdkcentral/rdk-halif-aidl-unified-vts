@@ -24,10 +24,11 @@ import os
 import sys
 import yaml
 import re
+import time
 from pathlib import Path
 
 dir_path = os.path.dirname(os.path.realpath(__file__))
-sys.path.append(os.path.join(dir_path, "../../"))
+sys.path.append(os.path.join(dir_path, "../"))
 
 from raft.framework.plugins.ut_raft.configRead import ConfigRead
 from raft.framework.plugins.ut_raft import utHelperClass
@@ -57,7 +58,7 @@ class VTSTestHelperClass(utHelperClass):
 
     def __init__(self, module_name: str, test_name: str, qc_id: str,
                  test_suites: list = None, l4_yaml_path: str = None,
-                 setup_file_name: str = None,
+                 setup_file_name: str = None, test_config_file_name: str = None,
                  log: logModule = None):
         """
         Initializes the helper class.
@@ -84,7 +85,9 @@ class VTSTestHelperClass(utHelperClass):
         # Load configurations (allow override for L1/L2/L3 runners)
         # Default to module-specific setup file if not provided
         self.test_setup_path = setup_file_name
+        self.test_config_local_path = test_config_file_name
         self.test_setup = ConfigRead(self.test_setup_path, self.module_name)
+        self.test_config = ConfigRead(self.test_config_local_path, self.module_name)
 
         # Device settings
         device_test_setup = self.cpe.get("test")
@@ -106,7 +109,7 @@ class VTSTestHelperClass(utHelperClass):
         # Setup test environment
         self.bin_path = "bin/"
         self.profile_path = "profiles/"
-        #self.target_workspace = os.path.join(self.target_workspace, self.module_name).replace("\\", "/")
+        self.target_workspace = os.path.join(self.target_workspace, self.module_name).replace("\\", "/")
         self.run_path = os.path.join(self.target_workspace, self.bin_path).replace("\\", "/")
         self.download_path = os.path.join(self.run_path, self.download_path)
 
@@ -122,12 +125,15 @@ class VTSTestHelperClass(utHelperClass):
 
         # Profile and test menu setup
         profile = device_test_setup.get("profile")
-        self.profile_on_host = ConfigRead(profile, self.module_name)
         directory, filename = os.path.split(profile)
         name, ext = os.path.splitext(filename)
         self.module_config_profile_files = []
         self.ut_menu = []
         self.copied_binaries = []  # Track copied binaries for cleanup
+
+        self.profile_on_host = None
+        if self.module_name != "VTS":
+            self.profile_on_host = ConfigRead(profile, self.module_name)
 
         for i in range(self.instance_list):
             if self.instance_list == 1:
@@ -138,10 +144,10 @@ class VTSTestHelperClass(utHelperClass):
 
             profile_file_path = os.path.join(self.profile_path, os.path.basename(final_profile)).replace("\\", "/")
             # Append profile path to execution command
-            self.test_setup.test.execute = self.test_setup.test.execute + f" -p {profile_file_path}"
+            self.test_config.test.execute = self.test_config.test.execute + f" -p {profile_file_path}"
 
             hal_session = self.hal_sessions[i]
-            ut_menu = UTSuiteNavigatorClass(self.test_setup, None, hal_session)
+            ut_menu = UTSuiteNavigatorClass(self.test_config, None, hal_session)
             self.ut_menu.append(ut_menu)
 
         self.utilities = utBaseUtils()
@@ -433,7 +439,7 @@ class VTSTestHelperClass(utHelperClass):
             bool: True if all binaries are copied successfully, False otherwise.
         """
         try:
-            artifacts = self.test_setup.test.artifacts
+            artifacts = self.test_config.test.artifacts
             if not artifacts:
                 self.log.warning("No artifacts specified in the configuration file.")
                 return True
@@ -456,6 +462,8 @@ class VTSTestHelperClass(utHelperClass):
                 self.utilities.untar(self.hal_sessions[0], os.path.basename(artifact_path), self.target_workspace)
                 self.log.info(f"Extracted {artifact_path} in {self.target_workspace}")
 
+            # Ensure run.sh is executable
+                self.utilities.change_directory(self.hal_sessions[0], self.run_path)
             return True
         except Exception as e:
             self.log.error(f"Failed to copy binaries: {str(e)}")
@@ -539,8 +547,6 @@ class VTSTestHelperClass(utHelperClass):
             test_suite (str): Name of the test suite.
             test_case (str): Specific test case to run.
             use_all_wait_time (bool): Use all_wait_time instead of wait_time for L2/L3/L4 tests.
-            prompt_with_answers (list, optional): Prompt/answer pairs for the UT menu. Overrides the
-                built-in prompt configuration when provided.
 
         Returns:
             True if the test passes, False if it fails, or the string "SKIPPED"
@@ -562,7 +568,12 @@ class VTSTestHelperClass(utHelperClass):
 
         for i, ut_menu in enumerate(self.ut_menu):
             self.log.info(f"[Instance {i}] Running test case: {test_case} in suite {test_suite}...")
-            output = ut_menu.select(test_suite, test_case, prompt, wait_time, False)
+            if test_suite == "VTS_L3_PlaneControl" and prompt is not None:
+                output = self._select_with_runtime_prompts(
+                    ut_menu, test_suite, test_case, prompt, wait_time
+                )
+            else:
+                output = ut_menu.select(test_suite, test_case, prompt, wait_time, False)
 
             run_summary_found = "Run Summary:" in output and "Segmentation fault" not in output
             if not run_summary_found:
@@ -601,6 +612,65 @@ class VTSTestHelperClass(utHelperClass):
         if all(r == "SKIPPED" for r in results):
             return "SKIPPED"
         return True
+
+    @staticmethod
+    def _extract_runtime_yes_no_prompt(output: str) -> str:
+        output = re.sub(r"\x1b\[[0-?]*[ -/]*[@-~]", "", output)
+        prompt_end = " (yes/no):"
+        end = output.rfind(prompt_end)
+        if end < 0:
+            raise ValueError("Could not find a yes/no prompt in UT output")
+        start = output.rfind("Validate ", 0, end)
+        if start < 0:
+            # Not a "Validate ..." question: show the last console lines before the prompt
+            lines = [l.strip() for l in output[:end].splitlines() if l.strip()]
+            return (" ".join(lines[-3:]) + prompt_end).strip()
+        return output[start:end + len(prompt_end)].strip()
+
+    def _select_with_runtime_prompts(self, ut_menu, test_suite, test_case, prompts, timeout):
+        framework = ut_menu.framework
+        original_input_prompts = framework.inputPrompts
+
+        session = framework.session
+        original_read_until = session.read_until
+        yes_no = " (yes/no):"
+
+        # Ask the user whenever the console prints a yes/no question, however many there are,
+        # and stop once the UT command prompt returns. The YAML entries are not used as a count.
+        def handle_runtime_prompts(_prompt_entries):
+            output = ""
+            buffer = ""
+            deadline = time.time() + timeout
+            while time.time() < deadline:
+                buffer += original_read_until(yes_no, timeout=5)
+                if yes_no in buffer:
+                    question = self._extract_runtime_yes_no_prompt(buffer)
+                    output += buffer
+                    buffer = ""
+                    answer = self.testUserResponse.getUserYN(question)
+                    session.write("yes" if answer else "no")
+                    deadline = time.time() + timeout
+                elif framework.commandPrompt in buffer:
+                    break
+            # select() reads to the command prompt next; hand it what was already consumed.
+            if framework.commandPrompt in buffer:
+                pending.append(buffer)
+            return output + buffer
+
+        pending = []
+
+        def read_until(value, timeout=10):
+            if pending and value == framework.commandPrompt:
+                return pending.pop()
+            return original_read_until(value, timeout)
+
+        framework.inputPrompts = handle_runtime_prompts
+        session.read_until = read_until
+        try:
+            return ut_menu.select(test_suite, test_case, prompts, timeout, False)
+        finally:
+            framework.inputPrompts = original_input_prompts
+            session.read_until = original_read_until
 
     def run_all(self, test_suite: str, use_all_wait_time: bool = False):
         """

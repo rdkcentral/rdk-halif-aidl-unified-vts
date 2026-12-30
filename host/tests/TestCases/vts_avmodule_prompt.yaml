@@ -1,0 +1,115 @@
+#** *****************************************************************************
+# *
+# * If not stated otherwise in this file or this component's LICENSE file the
+# * following copyright and licenses apply:
+# *
+# * Copyright 2025 RDK Management
+# *
+# * Licensed under the Apache License, Version 2.0 (the "License");
+# * you may not use this file except in compliance with the License.
+# * You may obtain a copy of the License at
+# *
+# *
+# * http://www.apache.org/licenses/LICENSE-2.0
+# *
+# * Unless required by applicable law or agreed to in writing, software
+# * distributed under the License is distributed on an "AS IS" BASIS,
+# * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# * See the License for the specific language governing permissions and
+# * limitations under the License.
+# *
+#** ******************************************************************************
+
+# Queries are matched in order against the UT output. Counts below match the checked-in
+# PlaneControl L3 configurations and the single VIDEO / GRAPHICS plane in the Amlogic HFP.
+# Capability-skipped tests have empty prompt lists. Connected HDMI/Composite inputs,
+# additional planes, or a graphics image can change the number of runtime prompts.
+VTS:
+  Planecontrol_Mapping:
+    - query_type: "Direct"
+      query: "Validate Planecontrol_Mapping:"
+      input: "user_prompt"
+    - query_type: "Direct"
+      query: "Validate Planecontrol_Mapping:"
+      input: "user_prompt"
+  Planecontrol_Swapping: []
+  Planecontrol_Aspectratio:
+    - query_type: "Direct"
+      query: "Validate Planecontrol_Aspectratio:"
+      input: "user_prompt"
+    - query_type: "Direct"
+      query: "Validate Planecontrol_Aspectratio:"
+      input: "user_prompt"
+    - query_type: "Direct"
+      query: "Validate Planecontrol_Aspectratio:"
+      input: "user_prompt"
+  Planecontrol_Zorder: []
+  Planecontrol_Visibility:
+    - query_type: "Direct"
+      query: "Validate Planecontrol_Visibility:"
+      input: "user_prompt"
+    - query_type: "Direct"
+      query: "Validate Planecontrol_Visibility:"
+      input: "user_prompt"
+  Planecontrol_Overscan:
+    - query_type: "Direct"
+      query: "Validate Planecontrol_Overscan:"
+      input: "user_prompt"
+    - query_type: "Direct"
+      query: "Validate Planecontrol_Overscan:"
+      input: "user_prompt"
+    - query_type: "Direct"
+      query: "Validate Planecontrol_Overscan:"
+      input: "user_prompt"
+    - query_type: "Direct"
+      query: "Validate Planecontrol_Overscan:"
+      input: "user_prompt"
+    - query_type: "Direct"
+      query: "Validate Planecontrol_Overscan:"
+      input: "user_prompt"
+    - query_type: "Direct"
+      query: "Validate Planecontrol_Overscan:"
+      input: "user_prompt"
+    - query_type: "Direct"
+      query: "Validate Planecontrol_Overscan:"
+      input: "user_prompt"
+    - query_type: "Direct"
+      query: "Validate Planecontrol_Overscan:"
+      input: "user_prompt"
+    - query_type: "Direct"
+      query: "Validate Planecontrol_Overscan:"
+      input: "user_prompt"
+    - query_type: "Direct"
+      query: "Validate Planecontrol_Overscan:"
+      input: "user_prompt"
+    - query_type: "Direct"
+      query: "Validate Planecontrol_Overscan:"
+      input: "user_prompt"
+  Planecontrol_Alpha: []
+  Planecontrol_Position: []
+  Planecontrol_WindowSize:
+    - query_type: "Direct"
+      query: "Validate Planecontrol_WindowSize:"
+      input: "user_prompt"
+  Planecontrol_Dynamicrange:
+    - query_type: "Direct"
+      query: "Validate Planecontrol_Dynamicrange:"
+      input: "user_prompt"
+  Planecontrol_Pixelformat:
+    - query_type: "Direct"
+      query: "Validate Planecontrol_Pixelformat:"
+      input: "user_prompt"
+  Planecontrol_Graphicsplane_Client:
+    - query_type: "Direct"
+      query: "Validate Planecontrol_Graphicsplane_Client"
+      input: "user_prompt"
+      retry_on_no: true
+    - query_type: "Direct"
+      query: "Validate Planecontrol_Graphicsplane_Client"
+      input: "user_prompt"
+      retry_on_no: true
+    - query_type: "Direct"
+      query: "Validate Planecontrol_Graphicsplane_Client"
+      input: "user_prompt"
+      retry_on_no: true
+  Planecontrol_Vsync: []

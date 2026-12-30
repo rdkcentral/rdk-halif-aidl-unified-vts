@@ -45,10 +45,11 @@ from typing import Optional
 import yaml
 
 dir_path = os.path.dirname(os.path.realpath(__file__))
-sys.path.append(os.path.join(dir_path, "../../../../"))
+sys.path.append(os.path.join(dir_path, "../"))
+sys.path.append(os.path.join(dir_path, "../../"))
 setup_file_full_path = test_setup_path = os.path.join(dir_path, "vts_audiomixer_l3_test_setup.yaml")
 
-from host.tests.TestCases.av.vts_helper import VTSTestHelperClass, ConfigRead
+from vts_helper import VTSTestHelperClass, ConfigRead
 from raft.framework.core.logModule import logModule
 from rdk_raft.controller import Controller
 
@@ -73,10 +74,11 @@ class AudioMixerL3TestClass(VTSTestHelperClass):
             test_name="L3_AudioMixer",
             qc_id="L3_AudioMixer_001",
             setup_file_name=setup_file_full_path,
+            test_config_file_name=setup_file_full_path,
             log=log,
         )
 
-        self.test_config = ConfigRead(AUDIOMIXER_CONFIG_PATH, MODULE_NAME)
+        self.l3_test_config = ConfigRead(AUDIOMIXER_CONFIG_PATH, MODULE_NAME)
 
     def readExternalDeviceSetup(self) -> dict:
         """Reads the external_devices section of vts_audiomixer_l3_test_setup.yaml."""
@@ -99,9 +101,9 @@ class AudioMixerL3TestClass(VTSTestHelperClass):
             ports.update(available if index == -1 else [index])
         return ports
 
-    def parseExternalDevices(self, tc: str, test_config: ConfigRead) -> dict:
+    def parseExternalDevices(self, tc: str, l3_test_config: ConfigRead) -> dict:
         """Returns the external input and output devices the test case lists in the test config."""
-        tc_cfg = (test_config.fields.get("L3") or {}).get(tc)
+        tc_cfg = (l3_test_config.fields.get("L3") or {}).get(tc)
         if tc_cfg is None:
             raise KeyError(f"Test case {tc} not found in the AudioMixer L3 test config")
 
@@ -119,11 +121,11 @@ class AudioMixerL3TestClass(VTSTestHelperClass):
             "hdmi_output_port": setup["hdmi_output_port"],
         }
 
-    def handleExternalConnectoins(self, tc: str, test_config: ConfigRead):
+    def handleExternalConnectoins(self, tc: str, l3_test_config: ConfigRead):
         """Connects the external devices listed for the test case; ARC, eARC, S/PDIF etc. have no controller."""
         try:
             self.log.info(f"Handling external connections for test case {tc}")
-            devices = self.parseExternalDevices(tc, test_config)
+            devices = self.parseExternalDevices(tc, l3_test_config)
             self.log.info(f"External devices for {tc}: {devices}")
 
             connected = getattr(self, "_connectedDevices", None)
@@ -300,10 +302,10 @@ class AudioMixerL3TestClass(VTSTestHelperClass):
                 count += 1
         return count
 
-    def buildPromptDictionary(self, tc: str, test_config: ConfigRead) -> list[dict[str, str]]:
+    def buildPromptDictionary(self, tc: str, l3_test_config: ConfigRead) -> list[dict[str, str]]:
         """Builds answers for the external-connection and post-test quality prompts."""
-        devices = self.parseExternalDevices(tc, test_config)
-        tc_cfg = (test_config.fields.get("L3") or {}).get(tc)
+        devices = self.parseExternalDevices(tc, l3_test_config)
+        tc_cfg = (l3_test_config.fields.get("L3") or {}).get(tc)
         if tc_cfg is None:
             raise KeyError(f"Test case {tc} not found in the AudioMixer L3 test config")
 
@@ -371,12 +373,12 @@ class AudioMixerL3TestClass(VTSTestHelperClass):
                 self.log.stepResult(result, f"Test Suite: {suite_name} Run all Test cases")
             else:
                 for tc in test_cases:
-                    if not self.handleExternalConnectoins(tc, self.test_config):
+                    if not self.handleExternalConnectoins(tc, self.l3_test_config):
                         self.log.error(f"Skipping {tc}: external connections failed")
                         final_result = False
                         continue
 
-                    promptWithAnswers = self.buildPromptDictionary(tc, self.test_config)
+                    promptWithAnswers = self.buildPromptDictionary(tc, self.l3_test_config)
 
                     self.log.testStart(suite_name, tc)
                     self.log.stepStart(f"Test Suite: {suite_name} Test Case: {tc}")
